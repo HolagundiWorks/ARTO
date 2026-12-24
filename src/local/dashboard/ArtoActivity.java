@@ -49,7 +49,7 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
     private static final int HOME=0, PLAN=1, CALCULATOR=2, NOTES=3, SITE=4;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ActivityResultLauncher<String> microphone=registerForActivityResult(new ActivityResultContracts.RequestPermission(),yes->voice().permitted(yes));
-    private Outside outside; private HomeView home; private PersonalDashboardView plan; private CalculatorView calculator; private NotesView notes; private SiteView site; private View[] pages; private BottomNavigationView bar; private Voice voice; private long lastBackup; private int battery=-1; private String charging="Unknown";
+    private Outside outside; private HomeView home; private PersonalDashboardView plan; private CalculatorView calculator; private ByloView bylo; private LinearLayout tools; private View switcher; private boolean laws; private NotesView notes; private SiteView site; private View[] pages; private BottomNavigationView bar; private Voice voice; private long lastBackup; private int battery=-1; private String charging="Unknown";
 
     private final BroadcastReceiver power=new BroadcastReceiver() {
         @Override public void onReceive(Context context,Intent intent) {
@@ -62,18 +62,20 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
     };
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state); Md.init(this); getWindow().setStatusBarColor(Md.SURFACE); getWindow().setNavigationBarColor(Md.CONTAINER); City.chosen(this).use();
+        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); getWindow().setStatusBarColor(Md.SURFACE); getWindow().setNavigationBarColor(Md.CONTAINER); City.chosen(this).use();
         outside=new Outside(this,()->{ if(home!=null) home.refresh(); });
-        home=new HomeView(this,outside,()->show(PLAN),()->City.pick(this,this::moved)); plan=new PersonalDashboardView(this,PersonalDashboardView.Page.PLAN); calculator=new CalculatorView(this); notes=new NotesView(this); site=new SiteView(this,()->pick(ratePicker)); pages=new View[]{home,plan,calculator,notes,site};
+        home=new HomeView(this,outside,()->show(PLAN),()->City.pick(this,this::moved)); plan=new PersonalDashboardView(this,PersonalDashboardView.Page.PLAN); calculator=new CalculatorView(this); bylo=new ByloView(this,whole->{ if(switcher!=null) switcher.setVisibility(whole?View.GONE:View.VISIBLE); },keys->{ if(bar!=null) bar.setVisibility(keys?View.GONE:View.VISIBLE); }); tools=new LinearLayout(this); tools.setOrientation(LinearLayout.VERTICAL); tools(false); notes=new NotesView(this); site=new SiteView(this,()->pick(ratePicker)); pages=new View[]{home,plan,tools,notes,site};
         voice=new Voice(this,this::perform,()->microphone.launch(android.Manifest.permission.RECORD_AUDIO)); notes.dictation(voice::dictate);
         LinearLayout screen=new LinearLayout(this); screen.setOrientation(LinearLayout.VERTICAL); screen.setBackgroundColor(Md.SURFACE); screen.addView(top(),new LinearLayout.LayoutParams(-1,dp(52)));
         FrameLayout room=new FrameLayout(this); for(View page:pages) room.addView(page,new FrameLayout.LayoutParams(-1,-1)); screen.addView(room,new LinearLayout.LayoutParams(-1,0,1)); screen.addView(navigation(),new LinearLayout.LayoutParams(-1,dp(64))); setContentView(screen);
-        int at=state==null?HOME:state.getInt("page",HOME); bar.setSelectedItemId(at+1); show(at); App.host=this;
+        int at=state==null?HOME:state.getInt("page",HOME); bar.setSelectedItemId(at+1); show(at); App.host=this; if(state!=null) { calculator.type(state.getString("typed","")); tools(state.getBoolean("laws")); bylo.place(state.getString("project","")); }
         if(Vault.lost(this)) handler.post(()->Popup.show(this,"This phone has lost its key",Popup.text(this,"Notes, plans and site measurements are kept encrypted, and the phone no longer has the key to them, as can happen when its security is reset. Restore them from the last backup in Downloads/ARTO, under Settings, Backup.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close")));
         // Not again when Android brings the screen back.
         if(state==null) opened(getIntent());
     }
-    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putInt("page",bar.getSelectedItemId()-1); }
+    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); Look.follow(this); }
+    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putInt("page",bar.getSelectedItemId()-1); state.putString("typed",calculator.typed()); state.putBoolean("laws",laws); state.putString("project",bylo.place()); }
     private Voice voice() { return voice; }
 
     private View top() {
@@ -94,6 +96,11 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
     }
     /** The library would use the phone's own font. */
     private static void face(View view) { if(view instanceof TextView) ((TextView)view).setTypeface(Md.font(500)); if(view instanceof ViewGroup) for(int i=0;i<((ViewGroup)view).getChildCount();i++) face(((ViewGroup)view).getChildAt(i)); }
+    /** The Calculator page: the calculator itself, or the bye-laws. */
+    private void tools(boolean laws) {
+        this.laws=laws; tools.removeAllViews(); switcher=Popup.switcher(this,new String[]{"Calculator","Bye-laws"},laws?1:0,at->tools(at==1)); LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,dp(48)); size.setMargins(dp(Md.MARGIN),0,dp(Md.MARGIN),dp(laws?Md.GAP:0)); tools.addView(switcher,size);
+        if(!bylo.place().isEmpty() && laws) switcher.setVisibility(View.GONE); tools.addView(laws?bylo:calculator,new LinearLayout.LayoutParams(-1,0,1));
+    }
     private void show(int page) { if(bar.getSelectedItemId()!=page+1) bar.setSelectedItemId(page+1); else visible(page); }
     private void visible(int page) { for(int i=0;i<pages.length;i++) pages[i].setVisibility(i==page?View.VISIBLE:View.GONE); if(page==HOME) home.refresh(); if(page==PLAN) plan.reload(); }
     private boolean at(int page) { return pages[page].getVisibility()==View.VISIBLE; }
@@ -111,7 +118,7 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
         Uri file=Intent.ACTION_VIEW.equals(intent.getAction())?intent.getData():Intent.ACTION_SEND.equals(intent.getAction())?intent.getParcelableExtra(Intent.EXTRA_STREAM):null;
         if(file!=null && "content".equals(file.getScheme())) { show(SITE); site.receive(file); }
     }
-    @Override public void onBackPressed() { if(at(NOTES) && notes.back() || at(SITE) && site.back()) return; if(!at(HOME)) show(HOME); else moveTaskToBack(true); }
+    @Override public void onBackPressed() { if(at(CALCULATOR) && laws && bylo.back() || at(NOTES) && notes.back() || at(SITE) && site.back()) return; if(!at(HOME)) show(HOME); else moveTaskToBack(true); }
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] results) { super.onRequestPermissionsResult(request,names,results); if(request==Site.ASK) site.answered(); }
 
     @Override protected void onStart() { super.onStart(); registerReceiver(power,new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); PomodoroTimer.restore(this); calculator.show(); backUp(); handler.post(tick); voice.started(true); }
@@ -132,7 +139,8 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
         switch(command.act) {
             case HOME: show(HOME); break;
             case PLAN: show(PLAN); break;
-            case CALCULATOR: show(CALCULATOR); break;
+            case CALCULATOR: tools(false); show(CALCULATOR); break;
+            case BYELAWS: tools(true); show(CALCULATOR); break;
             case NOTES: show(NOTES); notes.closeNote(); break;
             case SITE: show(SITE); site.showAll(); break;
             case SETTINGS: SettingsPage.show(this); break;
@@ -179,7 +187,7 @@ public final class ArtoActivity extends AppCompatActivity implements Host {
     /** One line of the backup popup: a name over how it is doing, and what changes it. */
     private TextView backupLine(LinearLayout body,String name,View control) {
         LinearLayout line=new LinearLayout(this),words=new LinearLayout(this); words.setOrientation(LinearLayout.VERTICAL); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(56)); words.addView(Popup.text(this,name,Type.TITLE,Md.ON_SURFACE)); TextView about=Popup.text(this,"",Type.CAPTION,Md.ON_SURFACE_VARIANT); words.addView(about);
-        LinearLayout.LayoutParams room=new LinearLayout.LayoutParams(0,-2,1); room.setMargins(0,0,dp(8),0); line.addView(words,room); line.addView(control,new LinearLayout.LayoutParams(-2,dp(40))); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); return about;
+        LinearLayout.LayoutParams room=new LinearLayout.LayoutParams(0,-2,1); room.setMargins(0,0,dp(8),0); line.addView(words,room); line.addView(control,new LinearLayout.LayoutParams(-2,dp(48))); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); return about;
     }
     void showBackup() {
         LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); Dialog[] shown={null}; MaterialSwitch daily=new MaterialSwitch(this); Md.style(daily); daily.setChecked(DailyBackup.on(this)); daily.setContentDescription("Daily backup"); daily.setOnCheckedChangeListener((button,on)->DailyBackup.turn(this,on));

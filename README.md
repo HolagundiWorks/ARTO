@@ -4,6 +4,7 @@ ARTO is an Android app for architects in India: the day at a glance, plans, a fe
 
 - **Home** has the time with the tithi, which opens to show the whole Panchānga; one picture of the sun path with the weather, air quality and wind around it; and the daily focus timer.
 - **Plan** holds tasks, follow-ups, and site visits and meetings.
+- **Bye-laws**, beside the calculator, works out FAR, coverage, setbacks, building lines and parking for a plot by the rules of 15 planning authorities in Karnataka, with a drawing of the plot, the amendments, definitions and papers to file, and a PDF. The rules come from BYLO. `tests/ByloTest.java` compares them with answers from BYLO itself, and `tests/ByloFormTest.java` tries thousands of random and extreme forms. It is a preliminary calculation, not an approval.
 - **Archi Calc** adds, multiplies and converts lengths, areas and volumes in feet, inches and metres. **=** saves a line to the tape.
 - **Notes** holds blank notes, site measurements and selection lists, each of which can be saved as a PDF. A site measurement multiplies nos × length × breadth × height and totals the rows. A size box takes a calculation such as `2+3+(4×3)−6`, which is noted in the description.
 - **Site** measures work against the rate list of a contractor who uses [COBIT](https://github.com/HolagundiWorks/COBIT): open the file the contractor sent, enter the project code, measure its items and send the file back. With **GPS** switched on, each measurement is sealed with its place and time. **Correction copy** keeps the original and highlights what was changed.
@@ -56,6 +57,10 @@ adb install -r ARTO.apk
 
 The first build makes a signing key, `signing.jks`, which is not committed. Keep it: an update installs only if it is signed with the same key.
 
+## Design
+
+The screens follow the AORMS Universal Design Standard, in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
+
 ## Licence
 
 ARTO is open source under the [Apache License 2.0](LICENSE). See also [NOTICE](NOTICE).
@@ -69,6 +74,6 @@ Developed by [HolagundiWorks](https://github.com/HolagundiWorks).
 - [Open-Meteo](https://open-meteo.com/) supplies weather, modelled air quality and the city search (CC BY 4.0). The places are from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - [NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/) supplies the Moon's pictures and data, and [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) the positions the Panchānga is tested against.
 - [Vosk](https://github.com/alphacep/vosk-api) and its Indian English model (Apache 2.0) and [JNA](https://github.com/java-native-access/jna) (Apache 2.0 or LGPL 2.1) turn speech into words.
-- [Google Sans Flex](assets/GoogleSansFlex-LICENSE.txt) and [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt), SIL Open Font License
+- [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
 - [Material Symbols](assets/MaterialSymbols-LICENSE.md) and [Carbon icons](assets/Carbon-Icons-LICENSE.txt), Apache 2.0
 - The libraries in `libs.txt`, mostly Apache 2.0

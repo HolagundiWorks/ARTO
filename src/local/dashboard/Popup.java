@@ -36,9 +36,9 @@ final class Popup {
     /** A centred panel `width` dp wide, or as wide as the screen allows, over a dimmed page. */
     static Dialog show(Activity activity,String title,View body,int width,Action... actions) {
         DisplayMetrics screen=activity.getResources().getDisplayMetrics();
-        Dialog dialog=window(activity,0x99000000);
+        Dialog dialog=window(activity,Tokens.OVERLAY);
         LinearLayout panel=new LinearLayout(activity); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Md.shape(activity,Md.CONTAINER_HIGH));
+        panel.setBackground(Md.shape(activity,Md.CONTAINER));
         panel.setPadding(dp(activity,20),dp(activity,20),dp(activity,20),dp(activity,12));
         panel.setClickable(true);
         TextView heading=text(activity,title,Type.HEADLINE,Md.ON_SURFACE); heading.setMaxLines(3); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -46,7 +46,7 @@ final class Popup {
         panel.addView(body,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout foot=new LinearLayout(activity); foot.setGravity(Gravity.RIGHT);
         for(int i=0;i<actions.length;i++) {
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,40)); size.setMargins(i==0?0:dp(activity,8),0,0,0);
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,48)); size.setMargins(i==0?0:dp(activity,8),0,0,0);
             foot.addView(run(activity,dialog,actions[i]),size);
         }
         LinearLayout.LayoutParams below=new LinearLayout.LayoutParams(-1,-2); below.setMargins(0,dp(activity,16),0,0); panel.addView(foot,below);
@@ -66,10 +66,10 @@ final class Popup {
         MaterialButton back=run(activity,dialog,new Action("",PLAIN,actions[0].click)); back.setContentDescription(actions[0].name);
         back.setIcon(activity.getDrawable(activity.getResources().getIdentifier("ic_back","drawable",activity.getPackageName()))); back.setIconTint(ColorStateList.valueOf(Md.ON_SURFACE));
         back.setIconSize(dp(activity,22)); back.setIconPadding(0); back.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-        top.addView(back,new LinearLayout.LayoutParams(dp(activity,40),dp(activity,40)));
+        top.addView(back,new LinearLayout.LayoutParams(dp(activity,48),dp(activity,48)));
         boolean lengthy=title.length()>20; TextView heading=text(activity,title,lengthy?Type.HEADER:Type.HEADLINE,Md.ON_SURFACE); heading.setMaxLines(lengthy?2:1); heading.setEllipsize(android.text.TextUtils.TruncateAt.END); heading.setPadding(dp(activity,6),0,0,0);
         top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        for(int i=1;i<actions.length;i++) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,36)); size.setMargins(dp(activity,8),0,0,0); top.addView(run(activity,dialog,actions[i]),size); }
+        for(int i=1;i<actions.length;i++) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,48)); size.setMargins(dp(activity,8),0,0,0); top.addView(run(activity,dialog,actions[i]),size); }
         LinearLayout.LayoutParams high=new LinearLayout.LayoutParams(-1,dp(activity,48)); high.setMargins(0,0,0,dp(activity,8)); panel.addView(top,high);
         panel.setPadding(dp(activity,Md.MARGIN),dp(activity,4),dp(activity,Md.MARGIN),dp(activity,6));
         panel.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -124,11 +124,44 @@ final class Popup {
         button.setBackgroundTintList(ColorStateList.valueOf(style==FILLED?Md.action:style==TONAL?Md.SECONDARY_CONTAINER:0));
     }
 
+    /** Carbon's content switcher: one of a few views of the same thing. */
+    static LinearLayout switcher(Activity activity,String[] names,int chosen,java.util.function.IntConsumer choose) {
+        LinearLayout row=new LinearLayout(activity); int edge=Math.max(1,dp(activity,1)); android.graphics.drawable.GradientDrawable frame=Md.shape(activity,0); frame.setStroke(edge,Md.ON_SURFACE); row.setBackground(frame); row.setPadding(edge,edge,edge,edge);
+        for(int i=0;i<names.length;i++) { int one=i; boolean on=i==chosen; MaterialButton button=Md.button(activity,on?Md.ON_SURFACE:0,on?Md.SURFACE:Md.ON_SURFACE); button.setText(names[i]); button.setTextSize(Type.BODY); button.setTypeface(Md.font(on?600:400)); button.setMaxLines(1); button.setSelected(on); button.setContentDescription(names[i]+(on?", chosen":"")); if(!on) button.setOnClickListener(v->choose.accept(one)); row.addView(button,new LinearLayout.LayoutParams(0,-1,1)); }
+        return row;
+    }
+    /** One button of a toggle group, looking like the content switcher: the chosen one is filled. */
+    static void choice(MaterialButton button) {
+        int[][] states={{android.R.attr.state_checked},{}};
+        button.setBackgroundTintList(new ColorStateList(states,new int[]{Md.ON_SURFACE,0})); button.setTextColor(new ColorStateList(states,new int[]{Md.SURFACE,Md.ON_SURFACE})); button.setStrokeColor(ColorStateList.valueOf(Md.ON_SURFACE));
+    }
+    /** System, light or dark, over the switches of a settings page. `chosen` runs first, to close the page: the screen is built again once nothing is open over it. */
+    static LinearLayout theme(Activity activity,Runnable chosen) { return switcher(activity,Look.NAMES,Look.chosen(activity),at->{ chosen.run(); Look.choose(activity,at); }); }
+    /** An icon that acts by itself, with a name for those who cannot see it and for a long press. */
+    static MaterialButton icon(Activity activity,String icon,String name,Runnable click) {
+        MaterialButton button=button(activity,"",PLAIN,click); button.setPadding(0,0,0,0); button.setContentDescription(name); button.setTooltipText(name); button.setIcon(activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())));
+        button.setIconTint(ColorStateList.valueOf(Md.ON_SURFACE)); button.setIconSize(dp(activity,20)); button.setIconPadding(0); button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START); return button;
+    }
+    static android.graphics.drawable.Drawable drawable(Activity activity,String icon,int size,int color) {
+        android.graphics.drawable.Drawable made=activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())).mutate(); made.setTint(color); made.setBounds(0,0,dp(activity,size),dp(activity,size)); return made;
+    }
+
+    /** One field with the keyboard. What `take` returns is shown as wrong and keeps the page open. */
+    static void ask(Activity activity,String title,String hint,String value,String act,int most,java.util.function.Function<String,String> take) {
+        LinearLayout body=new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL); android.widget.EditText field=TextKeyboard.field(activity,value,hint); field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(most)}); field.setContentDescription(title);
+        TextView wrong=text(activity,"",Type.BODY,Md.ERROR); wrong.setPadding(0,dp(activity,6),0,0); wrong.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        body.addView(field,new LinearLayout.LayoutParams(-1,dp(activity,56))); body.addView(wrong); body.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));
+        Dialog[] page={null}; BooleanSupplier go=()->{ String no=take.apply(field.getText().toString().trim()); if(no!=null) wrong.setText(no); return no==null; };
+        TextKeyboard keyboard=new TextKeyboard(activity,()->field,act,()->{ if(go.getAsBoolean()) page[0].dismiss(); }); body.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(activity,TextKeyboard.HEIGHT)));
+        page[0]=page(activity,title,body,close("Cancel"),new Action(act,FILLED,go)); field.requestFocus(); keyboard.follow();
+    }
+
     /** One that fills the screen between the bars of the phone, which take its colour. */
     static Dialog window(Activity activity,int background) {
-        Dialog dialog=new Dialog(activity,android.R.style.Theme_Material_NoActionBar); android.view.Window window=dialog.getWindow();
+        Dialog dialog=new Dialog(activity,Md.dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar); android.view.Window window=dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(background));
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS); window.setStatusBarColor(0); window.setNavigationBarColor(0);
+        if(!Md.dark && background!=Tokens.OVERLAY) window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         return dialog;
     }

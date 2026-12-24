@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /** What was said, turned into something ARLU can do. A new tool joins by adding its phrases here. */
 final class VoiceCommand {
     enum Act {
-        HOME, PLAN, HEALTH, CALCULATOR, NOTES, SITE, APPS, SETTINGS,
+        HOME, PLAN, HEALTH, CALCULATOR, BYELAWS, NOTES, SITE, APPS, SETTINGS,
         NOTE, MEASURE, SELECTION, TASK, FOLLOW_UP, VISIT,
         FOCUS_START, FOCUS_PAUSE, WATER, BREATHE, BREATHE_FOCUS, BREATHE_CALM,
         MUSIC, MUSIC_JAZZ, MUSIC_MEDITATE, MUSIC_STOP, CANCEL;
@@ -43,6 +43,7 @@ final class VoiceCommand {
         phrases(Act.PLAN,OPEN,"plan","plans","planner","tasks","follow ups","site visits","meetings");
         phrases(Act.HEALTH,OPEN,"health");
         phrases(Act.CALCULATOR,OPEN,"calculator");
+        phrases(Act.BYELAWS,OPEN,"bye laws","by laws","building rules");
         phrases(Act.NOTES,OPEN,"notes","note");
         phrases(Act.SITE,OPEN,"site","site measurements","rate list","rate lists");
         phrases(Act.APPS,OPEN,"apps","all apps");

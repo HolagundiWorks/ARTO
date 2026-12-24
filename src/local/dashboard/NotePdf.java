@@ -49,21 +49,31 @@ final class NotePdf {
         NotePdf pdf=new NotePdf(note.kind!=NoteStore.Kind.BLANK);
         try {
             pdf.write(note);
-            ContentResolver files=context.getContentResolver();
-            ContentValues values=new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME,fileName(note));
-            values.put(MediaStore.MediaColumns.MIME_TYPE,"application/pdf");
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/"+App.NAME);
-            Uri uri=files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
-            if(uri==null) throw new IOException("Downloads refused the file");
-            try(OutputStream out=files.openOutputStream(uri)) {
-                pdf.document.writeTo(out);
-            } catch(IOException | RuntimeException error) {
-                files.delete(uri,null,null);
-                throw error;
-            }
-            return uri;
+            return pdf.save(context,fileName(note));
         } finally { pdf.document.close(); }
+    }
+
+    private Uri save(Context context,String name) throws IOException {
+        ContentResolver files=context.getContentResolver(); ContentValues values=new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,name); values.put(MediaStore.MediaColumns.MIME_TYPE,"application/pdf"); values.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/"+App.NAME);
+        Uri uri=files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values); if(uri==null) throw new IOException("Downloads refused the file");
+        try(OutputStream out=files.openOutputStream(uri)) { document.writeTo(out); } catch(IOException | RuntimeException error) { files.delete(uri,null,null); throw error; }
+        return uri;
+    }
+
+    /** A bye-law project and what the rules allow, upright. */
+    static Uri export(Context context,ByloStore.Project project,ByloForm.Answer answer) throws IOException {
+        NotePdf pdf=new NotePdf(false); String name=project.name().replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+"," ").trim(); if(name.length()>60) name=name.substring(0,60).trim();
+        try { pdf.bylo(project,answer); return pdf.save(context,(name.isEmpty()?"Bye-laws":name)+" bye-laws "+DateTimeFormatter.ofPattern("yyyy-MM-dd",Locale.ENGLISH).format(Instant.now().atZone(PersonalData.HOSPET))+".pdf"); } finally { pdf.document.close(); }
+    }
+    private void bylo(ByloStore.Project project,ByloForm.Answer answer) {
+        ByloForm.Authority authority=ByloForm.authority(project.values.get("authority")); float[] halves={1.1f,1.4f}; String group="";
+        newPage(); Brand.draw(canvas,MARGIN,y+LOGO,LOGO,Tokens.GRAY_100); y+=LOGO+16; paragraph(project.name(),paint(18,true)); paragraph("Bye-law assessment · "+STAMP.format(Instant.now().atZone(PersonalData.HOSPET)),paint(9,false)); y+=8;
+        paragraph(authority.name,paint(12,true)); paragraph(authority.rules,paint(10,false)); y+=10;
+        if(answer.site!=null) { SitePlan.draw(canvas,new android.graphics.RectF(MARGIN,y,width-MARGIN,y+220),answer,.7f,9,Tokens.LIGHT); y+=232; }
+        paragraph("Site and proposal",paint(12,true)); y+=2; for(String[] one:ByloPages.given(project)) row(one,halves,false);
+        for(ByloForm.Row one:answer.rows) { if(!one.group.equals(group)) { group=one.group; y+=12; if(y>height-MARGIN-60) breakPage(); paragraph(group,paint(12,true)); y+=2; } row(new String[]{one.label,(one.warn?"Check: ":"")+one.value},halves,false); }
+        y+=12; paragraph("Assumptions and limits",paint(12,true)); for(String note:answer.notes) paragraph(note,paint(9,false)); paragraph(authority.scope,paint(9,false)); paragraph(ByloPages.ESTIMATE,paint(9,true)); document.finishPage(page);
     }
 
     /** The same PDF, for the PC. */
@@ -74,7 +84,7 @@ final class NotePdf {
 
     private void write(NoteStore.Note note) {
         newPage();
-        Brand.draw(canvas,MARGIN,y+LOGO,LOGO,0xff161616);
+        Brand.draw(canvas,MARGIN,y+LOGO,LOGO,Tokens.GRAY_100);
         y+=LOGO+16;
         paragraph(note.title.trim().isEmpty()?note.kind.title:note.title.trim(),paint(18,true));
         paragraph(note.kind.title+" · "+STAMP.format(Instant.ofEpochMilli(note.created).atZone(PersonalData.HOSPET)),paint(9,false));
@@ -125,7 +135,7 @@ final class NotePdf {
             x+=(width-2*MARGIN)*widths[i]/all;
         }
         y+=tall;
-        Paint rule=new Paint(); rule.setColor(0xffbbbbbb); rule.setStrokeWidth(.6f);
+        Paint rule=new Paint(); rule.setColor(Tokens.GRAY_30); rule.setStrokeWidth(.6f);
         canvas.drawLine(MARGIN,y,width-MARGIN,y,rule);
     }
 
@@ -165,7 +175,7 @@ final class NotePdf {
 
     private static TextPaint paint(float size,boolean bold) {
         TextPaint paint=new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(0xff000000); paint.setTextSize(size); paint.setTypeface(Md.font(bold?700:400));
+        paint.setColor(Tokens.BLACK); paint.setTextSize(size); paint.setTypeface(Md.font(bold?700:400));
         return paint;
     }
 }

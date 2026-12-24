@@ -31,6 +31,7 @@ final class SettingsPage {
 
     private void fill() {
         body.removeAllViews();
+        LinearLayout look=card("Appearance",""); choice(look,"Theme",Look.NAMES,Look.chosen(activity),at->{ page.dismiss(); Look.choose(activity,at); }); note(look,"System follows the light or dark setting of the phone.");
         LinearLayout card=card("City","The weather, air, sun path and Panchanga are for this place.");
         MaterialButton change=button("Change",()->City.pick(activity,()->{ activity.moved(); fill(); })); City city=City.chosen(activity); line(card,city.name,city.state,change);
 
@@ -63,8 +64,8 @@ final class SettingsPage {
     }
     private void note(LinearLayout card,String words) { TextView text=Popup.text(activity,words,Type.CAPTION,Md.ON_SURFACE_VARIANT); text.setPadding(0,dp(4),0,dp(6)); card.addView(text); }
     private void line(LinearLayout card,String name,String about,View control) {
-        LinearLayout line=new LinearLayout(activity),words=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(52)); words.addView(Popup.text(activity,name,Type.BODY,Md.ON_SURFACE)); if(!about.isEmpty()) words.addView(Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT));
-        LinearLayout.LayoutParams room=new LinearLayout.LayoutParams(0,-2,1); room.setMargins(0,0,dp(12),0); line.addView(words,room); line.addView(control,new LinearLayout.LayoutParams(-2,dp(40))); card.addView(line,new LinearLayout.LayoutParams(-1,-2));
+        if(control instanceof MaterialButton) control.setContentDescription(((MaterialButton)control).getText()+", "+name); LinearLayout line=new LinearLayout(activity),words=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(52)); words.addView(Popup.text(activity,name,Type.BODY,Md.ON_SURFACE)); if(!about.isEmpty()) words.addView(Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT));
+        LinearLayout.LayoutParams room=new LinearLayout.LayoutParams(0,-2,1); room.setMargins(0,0,dp(12),0); line.addView(words,room); line.addView(control,new LinearLayout.LayoutParams(-2,dp(48))); card.addView(line,new LinearLayout.LayoutParams(-1,-2));
     }
     private void toggle(LinearLayout card,String name,String about,String key,boolean usual) { MaterialSwitch control=new MaterialSwitch(activity); Md.style(control); control.setChecked(data.getBoolean(key,usual)); control.setContentDescription(name); control.setOnCheckedChangeListener((button,on)->put(key,on)); line(card,name,about,control); }
     private MaterialButton button(String name,Runnable click) { MaterialButton button=Popup.button(activity,name,Popup.PLAIN,click); button.setTextColor(Md.PRIMARY); return button; }
@@ -72,8 +73,8 @@ final class SettingsPage {
         TextView title=Popup.text(activity,name,Type.BODY,Md.ON_SURFACE); title.setPadding(0,dp(8),0,dp(6)); card.addView(title);
         MaterialButtonToggleGroup group=new MaterialButtonToggleGroup(activity); group.setSingleSelection(true); group.setSelectionRequired(true); int[] ids=new int[names.length];
         for(int i=0;i<names.length;i++) {
-            MaterialButton button=new MaterialButton(activity,null,com.google.android.material.R.attr.materialButtonOutlinedStyle); button.setId(ids[i]=View.generateViewId()); button.setText(names[i]); button.setTextSize(Type.BODY); button.setTypeface(Md.font(500)); button.setLetterSpacing(0); button.setMinWidth(0); button.setMinimumWidth(0); button.setInsetTop(0); button.setInsetBottom(0); button.setPadding(dp(6),0,dp(6),0); button.setCornerRadius(dp(Md.CORNER));
-            group.addView(button,new LinearLayout.LayoutParams(0,dp(40),1));
+            MaterialButton button=new MaterialButton(activity,null,com.google.android.material.R.attr.materialButtonOutlinedStyle); button.setId(ids[i]=View.generateViewId()); button.setText(names[i]); button.setTextSize(Type.BODY); button.setTypeface(Md.font(500)); button.setLetterSpacing(0); button.setMinWidth(0); button.setMinimumWidth(0); button.setInsetTop(0); button.setInsetBottom(0); button.setPadding(dp(6),0,dp(6),0); button.setCornerRadius(dp(Md.CORNER)); Popup.choice(button);
+            group.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
         }
         group.check(ids[chosen]); group.addOnButtonCheckedListener((which,id,on)->{ if(on) for(int i=0;i<ids.length;i++) if(ids[i]==id && i!=chosen) { int at=i; group.post(()->choose.accept(at)); } }); card.addView(group,new LinearLayout.LayoutParams(-1,-2));
     }
