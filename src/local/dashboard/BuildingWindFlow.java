@@ -37,11 +37,13 @@ final class BuildingWindFlow {
     /** Reduced-order unsteady wake: alternating eddies shed from the lee side and advect downwind. */
     static final class Wake {
         private static final double PERIOD=1.05, LIFETIME=3.55;
-        private final Box[] boxes;
+        private final Box[] boxes,solids;
         private final double eastward,northward,crossEast,crossNorth,centerCross,halfWidth,outerLee;
 
-        Wake(Box[] boxes,double fromDegrees) {
-            this.boxes=boxes;
+        Wake(Box[] boxes,double fromDegrees) { this(boxes,boxes,fromDegrees); }
+        /** Behind `boxes`, and kept out of all the `solids`. */
+        Wake(Box[] boxes,Box[] solids,double fromDegrees) {
+            this.boxes=boxes; this.solids=solids;
             double radians=Math.toRadians(fromDegrees);
             eastward=-Math.sin(radians); northward=-Math.cos(radians);
             crossEast=-northward; crossNorth=eastward;
@@ -109,7 +111,7 @@ final class BuildingWindFlow {
                         continue;
                     }
                     boolean inside=false;
-                    for(Box box:boxes) if(box.contains(e,n,z,.04)) { inside=true; break; }
+                    for(Box box:solids) if(box.contains(e,n,z,.04)) { inside=true; break; }
                     vortex.points.add(inside?null:new Sample(e,n,z,age));
                 }
                 if(vortex.points.size()>3) vortices.add(vortex);

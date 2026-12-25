@@ -66,7 +66,10 @@ final class PersonalData {
     }
 
     void appointment(String id,String title,long time) { save("agenda",id,title,time); }
-    void removeAppointment(String id) { save("agenda",id,null,0); }
+    void removeAppointment(String id) { save("agenda",id,null,0); java.util.Set<String> gone=new java.util.HashSet<>(removed()); gone.add(id); data.edit().putStringSet("agenda-removed",gone).apply(); }
+    /** Those taken away here since the calendar was last synced. */
+    java.util.Set<String> removed() { return data.getStringSet("agenda-removed",new java.util.HashSet<>()); }
+    void forgetRemoved() { data.edit().remove("agenda-removed").apply(); }
 
     /** Open items first, then finished ones, each in the order they were added. */
     private List<Entry> checklist(String key) {

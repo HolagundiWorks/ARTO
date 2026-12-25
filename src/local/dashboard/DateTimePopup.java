@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Date and time pickers laid out sideways: the choice on the left, the grids on the right. */
+/** Date and time pickers: the choice over the grids, or beside them on a screen held sideways. */
 final class DateTimePopup {
     private DateTimePopup() { }
 

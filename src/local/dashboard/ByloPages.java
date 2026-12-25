@@ -60,7 +60,7 @@ final class ByloPages {
 
     private static void amendments(Activity activity,ByloForm.Authority authority) {
         JSONArray all=read(activity,"amendments.json"); LinearLayout whole=column(activity),list=column(activity); String[] kinds={"All","Final","Draft","Cited"};
-        IntConsumer[] fill={null}; LinearLayout[] tabs={null}; LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,dp(activity,48));
+        IntConsumer[] fill={null}; LinearLayout[] tabs={null}; LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,dp(activity,Md.TOUCH));
         fill[0]=chosen->{
             if(tabs[0]!=null) whole.removeView(tabs[0]); tabs[0]=Popup.switcher(activity,kinds,chosen,fill[0]); whole.addView(tabs[0],0,size); list.removeAllViews(); int shown=0;
             TextView about=Popup.text(activity,(chosen==2?"A draft is a proposal. It is not applied in any result. ":"")+LOOKED,Type.CAPTION,Md.ON_SURFACE_VARIANT); about.setPadding(0,dp(activity,12),0,dp(activity,4)); list.addView(about);
@@ -71,10 +71,10 @@ final class ByloPages {
     }
     private static View amendment(Activity activity,View at,JSONObject one) {
         LinearLayout card=column(activity); card.setPadding(0,dp(activity,12),0,dp(activity,12)); String day=one.optString("date"); try { day=LocalDate.parse(day).format(DAY); } catch(RuntimeException asWritten) { /* It stays as it is written. */ }
-        TextView title=Popup.text(activity,one.optString("title"),Type.BODY,Md.ON_SURFACE); title.setTypeface(Md.font(600)); card.addView(title);
-        TextView when=Popup.text(activity,(day.isEmpty()?"":day+" · ")+one.optString("status")+" · "+one.optString("reference"),Type.CAPTION,one.optString("status").equals("Draft")?Md.WARNING:Md.ON_SURFACE_VARIANT); when.setPadding(0,dp(activity,4),0,dp(activity,6)); card.addView(when);
-        card.addView(Popup.text(activity,one.optString("summary"),Type.BODY,Md.ON_SURFACE)); TextView to=Popup.text(activity,"Applies to: "+one.optString("appliesTo"),Type.CAPTION,Md.ON_SURFACE_VARIANT); to.setPadding(0,dp(activity,6),0,0); card.addView(to);
-        String url=one.optString("url"); if(url.startsWith("https://")) { TextView open=Popup.button(activity,"Open the "+one.optString("sourceKind","source").toLowerCase(Locale.ENGLISH),Popup.PLAIN,()->browse(activity,at,url)); open.setTextColor(Md.PRIMARY); open.setPadding(0,0,dp(activity,8),0); card.addView(open,new LinearLayout.LayoutParams(-2,dp(activity,48))); }
+        TextView title=Popup.text(activity,one.optString("title"),Type.BODY,Md.ON_SURFACE); Md.face(title,600); card.addView(title);
+        TextView when=Popup.text(activity,(day.isEmpty()?"":day+" · ")+one.optString("status")+" · "+one.optString("reference"),Type.CAPTION,one.optString("status").equals("Draft")?Md.WARNING:Md.ON_SURFACE_VARIANT); when.setPadding(0,dp(activity,4),0,dp(activity,4)); card.addView(when);
+        card.addView(Popup.text(activity,one.optString("summary"),Type.BODY,Md.ON_SURFACE)); TextView to=Popup.text(activity,"Applies to: "+one.optString("appliesTo"),Type.CAPTION,Md.ON_SURFACE_VARIANT); to.setPadding(0,dp(activity,4),0,0); card.addView(to);
+        String url=one.optString("url"); if(url.startsWith("https://")) { TextView open=Popup.button(activity,"Open the "+one.optString("sourceKind","source").toLowerCase(Locale.ENGLISH),Popup.PLAIN,()->browse(activity,at,url)); open.setTextColor(Md.PRIMARY); open.setPadding(0,0,dp(activity,8),0); card.addView(open,new LinearLayout.LayoutParams(-2,dp(activity,Md.TOUCH))); }
         return card;
     }
 
@@ -82,14 +82,14 @@ final class ByloPages {
         JSONArray all=read(activity,"definitions.json"); LinearLayout whole=column(activity),list=column(activity); android.widget.EditText search=TextKeyboard.field(activity,"","Search the definitions"); search.setContentDescription("Search the definitions");
         Runnable fill=()->{
             list.removeAllViews(); String words=search.getText().toString().trim().toLowerCase(Locale.ENGLISH); int shown=0;
-            for(int i=0;i<all.length();i++) { JSONObject one=all.optJSONObject(i); if(one==null) continue; String text=one.optString("text"); if(!words.isEmpty() && !(one.optString("clause")+" "+text).toLowerCase(Locale.ENGLISH).contains(words)) continue; shown++; LinearLayout card=column(activity); card.setPadding(0,dp(activity,12),0,dp(activity,12)); TextView clause=Popup.text(activity,"Clause "+one.optString("clause"),Type.CAPTION,Md.ON_SURFACE_VARIANT); clause.setTypeface(Md.mono(400)); card.addView(clause); card.addView(Popup.text(activity,text,Type.BODY,Md.ON_SURFACE)); list.addView(card); rule(activity,list); }
+            for(int i=0;i<all.length();i++) { JSONObject one=all.optJSONObject(i); if(one==null) continue; String text=one.optString("text"); if(!words.isEmpty() && !(one.optString("clause")+" "+text).toLowerCase(Locale.ENGLISH).contains(words)) continue; shown++; LinearLayout card=column(activity); card.setPadding(0,dp(activity,12),0,dp(activity,12)); TextView clause=Popup.text(activity,"Clause "+one.optString("clause"),Type.CAPTION,Md.ON_SURFACE_VARIANT); Md.face(clause,400); card.addView(clause); card.addView(Popup.text(activity,text,Type.BODY,Md.ON_SURFACE)); list.addView(card); rule(activity,list); }
             if(shown==0) { TextView none=Popup.text(activity,"No definition has “"+search.getText().toString().trim()+"”.",Type.BODY,Md.ON_SURFACE); none.setPadding(0,dp(activity,16),0,0); list.addView(none); }
         };
         ScrollView scroll=scroll(activity,list); TextKeyboard keyboard=new TextKeyboard(activity,()->search,"Done",()->search.clearFocus()); keyboard.setVisibility(View.GONE); search.addTextChangedListener(new android.text.TextWatcher() { @Override public void beforeTextChanged(CharSequence text,int start,int count,int after) { } @Override public void onTextChanged(CharSequence text,int start,int before,int count) { } @Override public void afterTextChanged(android.text.Editable text) { fill.run(); scroll.scrollTo(0,0); keyboard.follow(); } });
         View.OnFocusChangeListener frame=search.getOnFocusChangeListener(); search.setOnFocusChangeListener((view,on)->{ frame.onFocusChange(view,on); keyboard.setVisibility(on?View.VISIBLE:View.GONE); });
         TextView source=Popup.text(activity,"Section 2, Draft Zoning Regulations 2041, Kalaburagi. Other authorities may define a term differently.",Type.CAPTION,Md.ON_SURFACE_VARIANT); source.setPadding(0,0,0,dp(activity,8));
         // Something else takes the focus first, so that the keyboard waits for a tap.
-        whole.setFocusableInTouchMode(true); whole.addView(source); whole.addView(search,new LinearLayout.LayoutParams(-1,dp(activity,48))); whole.addView(scroll,new LinearLayout.LayoutParams(-1,0,1)); whole.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(activity,TextKeyboard.HEIGHT))); fill.run(); Popup.page(activity,"Definitions",whole,Popup.close("Back")); whole.requestFocus();
+        whole.setFocusableInTouchMode(true); whole.addView(source); whole.addView(search,new LinearLayout.LayoutParams(-1,dp(activity,Md.TOUCH))); whole.addView(scroll,new LinearLayout.LayoutParams(-1,0,1)); whole.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(activity,TextKeyboard.HEIGHT))); fill.run(); Popup.page(activity,"Definitions",whole,Popup.close("Back")); whole.requestFocus();
     }
 
     /** One of several. `chosen` is -1 for none; what need not be answered can be cleared again, which gives -1. */
@@ -99,7 +99,7 @@ final class ByloPages {
         ScrollView scroll=scroll(activity,body); page[0]=Popup.page(activity,title,scroll,Popup.close("Back")); View show=at; if(show!=null) scroll.post(()->scroll.scrollTo(0,Math.max(0,show.getTop()-dp(activity,96))));
     }
     private static View option(Activity activity,LinearLayout body,String name,String about,boolean chosen,Runnable act) {
-        LinearLayout line=new LinearLayout(activity),words=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,48)); line.setPadding(dp(activity,12),dp(activity,8),dp(activity,12),dp(activity,8)); line.setBackground(Md.press(activity,chosen?Md.PRIMARY_CONTAINER:Md.SURFACE)); words.addView(Popup.text(activity,name,Type.BODY,Md.ON_SURFACE)); if(!about.isEmpty()) words.addView(Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT)); line.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout line=new LinearLayout(activity),words=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,Md.TOUCH)); line.setPadding(dp(activity,12),dp(activity,8),dp(activity,12),dp(activity,8)); line.setBackground(Md.press(activity,chosen?Md.PRIMARY_CONTAINER:Md.SURFACE)); words.addView(Popup.text(activity,name,Type.BODY,Md.ON_SURFACE)); if(!about.isEmpty()) words.addView(Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT)); line.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         if(chosen) { TextView tick=new TextView(activity); tick.setCompoundDrawables(Popup.drawable(activity,"carbon_checkmark",20,Md.ON_SURFACE),null,null,null); line.addView(tick); } line.setSelected(chosen); line.setContentDescription(name+(chosen?", chosen":"")); line.setOnClickListener(v->act.run()); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); rule(activity,body); return line;
     }
 
@@ -121,9 +121,9 @@ final class ByloPages {
         try(java.io.InputStream in=activity.getAssets().open("bylo/"+name)) { return new JSONArray(SharedFile.read(in)); } catch(IOException | JSONException broken) { Log.w(App.NAME,"Could not read "+name,broken); return new JSONArray(); }
     }
     private static void browse(Activity activity,View at,String url) { try { activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); } catch(ActivityNotFoundException none) { Md.toast(at,"This phone has no browser"); } }
-    private static void head(Activity activity,LinearLayout body,String name) { TextView head=Popup.text(activity,name,Type.TITLE,Md.ON_SURFACE); head.setTypeface(Md.font(600)); head.setPadding(0,dp(activity,body.getChildCount()==0?8:24),0,dp(activity,4)); head.setAccessibilityHeading(true); body.addView(head); }
+    private static void head(Activity activity,LinearLayout body,String name) { TextView head=Popup.text(activity,name,Type.TITLE,Md.ON_SURFACE); Md.face(head,600); head.setPadding(0,dp(activity,body.getChildCount()==0?8:24),0,dp(activity,4)); Md.heading(head); body.addView(head); }
     private static void line(Activity activity,LinearLayout body,String name,String about,Runnable act) {
-        LinearLayout line=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,56)); line.setPadding(0,dp(activity,8),0,dp(activity,8)); line.setBackground(Md.press(activity,Md.SURFACE)); line.addView(Popup.text(activity,name,Type.BODY,Md.PRIMARY)); if(about!=null) { TextView more=Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT); more.setMaxLines(3); more.setEllipsize(TextUtils.TruncateAt.END); line.addView(more); } line.setOnClickListener(v->act.run()); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); rule(activity,body);
+        LinearLayout line=column(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,40)); line.setPadding(0,dp(activity,8),0,dp(activity,8)); line.setBackground(Md.press(activity,Md.SURFACE)); line.addView(Popup.text(activity,name,Type.BODY,Md.PRIMARY)); if(about!=null) { TextView more=Popup.text(activity,about,Type.CAPTION,Md.ON_SURFACE_VARIANT); more.setMaxLines(3); more.setEllipsize(TextUtils.TruncateAt.END); line.addView(more); } line.setOnClickListener(v->act.run()); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); rule(activity,body);
     }
     private static void rule(Activity activity,LinearLayout body) { View view=new View(activity); view.setBackgroundColor(Md.OUTLINE_VARIANT); body.addView(view,new LinearLayout.LayoutParams(-1,Math.max(1,dp(activity,1)))); }
     private static LinearLayout column(Activity activity) { LinearLayout view=new LinearLayout(activity); view.setOrientation(LinearLayout.VERTICAL); return view; }

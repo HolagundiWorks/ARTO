@@ -24,19 +24,19 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** What ARTO fetches for the chosen place: weather and air from Open-Meteo, the moon's picture, and the Matha's Panchanga if that is chosen. */
+/** What ARTO fetches for the chosen place: weather and air from Open-Meteo, and the moon's picture. */
 final class Outside {
     private static final long EVERY=15*60000L, AGAIN=60000L;
     private final Context context; private final SharedPreferences cache; private final Runnable changed;
     private final ExecutorService worker=Executors.newSingleThreadExecutor(); private final Handler handler=new Handler(Looper.getMainLooper());
     final MoonDisplay moon;
-    private JSONObject weather,air; private String[] matha; private String mathaDate=""; private PanchangaEvents events; private long next; private int round;
+    private JSONObject weather,air; private long next; private int round;
 
     Outside(Context context,Runnable changed) {
         this.context=context; this.changed=changed; cache=context.getSharedPreferences("dashboard-data",Context.MODE_PRIVATE); moon=new MoonDisplay(context);
         // Kept with the place it was fetched for.
         if(cache.getString("place","").equals(place())) { weather=json("weather"); air=json("air"); }
-        String page=cache.getString("panchanga",""); mathaDate=Matha.date(page); matha=Matha.read(page,mathaDate); events=new PanchangaEvents(cache.getString("festival-page",""));
+
     }
     private static String place() { return String.format(Locale.US,"%.4f,%.4f",Place.latitude,Place.longitude); }
     private JSONObject json(String key) { try { return new JSONObject(cache.getString(key,"")); } catch(JSONException none) { return null; } }
@@ -47,25 +47,19 @@ final class Outside {
 
     void refresh() {
         long time=System.currentTimeMillis(); if(time<next || worker.isShutdown()) return;
-        next=time+EVERY; int mine=++round; String place=place(),at="latitude="+place.replace(",","&longitude="),today=LocalDate.now(PersonalData.HOSPET).toString();
-        boolean read=Almanac.on(context) && Almanac.matha(context);
+        next=time+EVERY; int mine=++round; String place=place(),at="latitude="+place.replace(",","&longitude=");
         worker.execute(()->{
-            JSONObject sky=null,breath=null; String page=null,days=null;
-            try { sky=new JSONObject(fetch("https://api.open-meteo.com/v1/forecast?"+at+"&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&hourly=precipitation_probability,wind_direction_10m&past_days=1&forecast_days=3&timezone=Asia%2FKolkata")); } catch(Exception offline) { /* The last one stays while it is recent. */ }
+            JSONObject sky=null,breath=null;
+            try { sky=new JSONObject(fetch("https://api.open-meteo.com/v1/forecast?"+at+"&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&hourly=precipitation_probability&past_days=1&forecast_days=3&timezone=Asia%2FKolkata")); } catch(Exception offline) { /* The last one stays while it is recent. */ }
             try { breath=new JSONObject(fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+at+"&current=us_aqi,pm2_5&timezone=Asia%2FKolkata")); } catch(Exception offline) { /* As above. */ }
-            if(read) {
-                try { page=fetch(Matha.PAGE+today); } catch(Exception offline) { /* The calculated one is shown instead. */ }
-                if(!today.equals(cache.getString("festival-date",""))) try { days=fetch(Matha.EVENTS); } catch(Exception offline) { /* The last list stays. */ }
-            }
-            JSONObject newSky=sky,newBreath=breath; String newPage=page,newDays=days;
+            JSONObject newSky=sky,newBreath=breath;
             handler.post(()->{
                 // Another city may have been chosen while this one was on its way.
                 if(mine!=round) return;
                 SharedPreferences.Editor edit=cache.edit(); if(!cache.getString("place","").equals(place)) edit.remove("weather").remove("air").putString("place",place);
                 if(newSky!=null && newSky.has("current")) { weather=newSky; edit.putString("weather",newSky.toString()); }
                 if(newBreath!=null && newBreath.has("current")) { air=newBreath; edit.putString("air",newBreath.toString()); }
-                if(newPage!=null) { String[] lines=Matha.read(newPage,today); if(lines!=null) { matha=lines; mathaDate=today; edit.putString("panchanga",newPage); } }
-                if(newDays!=null) { PanchangaEvents list=new PanchangaEvents(newDays); if(list.available()) { events=list; edit.putString("festival-page",newDays).putString("festival-date",today); } }
+
                 edit.apply(); if(newSky==null || newBreath==null) next=System.currentTimeMillis()+AGAIN;
                 changed.run();
             });
@@ -111,17 +105,5 @@ final class Outside {
         } catch(JSONException | NullPointerException none) { /* As below. */ }
         return "--";
     }
-    /** In how many of the last 24 hours the wind came from each of the eight directions. */
-    int[] winds() {
-        int[] hoursFrom=new int[8]; ZonedDateTime now=ZonedDateTime.now(PersonalData.HOSPET);
-        try {
-            JSONObject hourly=weather.getJSONObject("hourly"); JSONArray hours=hourly.getJSONArray("time"),from=hourly.getJSONArray("wind_direction_10m");
-            for(int i=0;i<hours.length();i++) { ZonedDateTime hour=LocalDateTime.parse(hours.getString(i)).atZone(PersonalData.HOSPET); if(!hour.isAfter(now) && !hour.isBefore(now.minusHours(24)) && !from.isNull(i)) hoursFrom[(int)Math.round(from.getDouble(i)/45)%8]++; }
-        } catch(JSONException | NullPointerException | java.time.DateTimeException none) { /* None counted. */ }
-        return hoursFrom;
-    }
 
-    /** The Matha's lines for this day, or null. */
-    String[] matha(LocalDate day) { return mathaDate.equals(day.toString())?matha:null; }
-    PanchangaEvents events() { return events; }
 }

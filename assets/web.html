@@ -155,7 +155,7 @@ dl.warn div:last-child{color:var(--text-warning)} dl.warn div:last-child dt{colo
 /* Area chart */
 .chart{position:relative;margin-top:12px} .chart svg{display:block;width:100%;height:auto} .chart text{fill:var(--text-2);font-size:12px;letter-spacing:.32px}
 .duo{display:flex;gap:16px;align-items:center} .duo img{width:56px;height:56px;border-radius:50%;filter:grayscale(1)}
-/* Archi Calc */
+/* Calculator */
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:12px;border-radius:var(--radius);overflow:hidden} .keys .btn{height:36px;color:var(--text);padding:0;justify-content:center;border-radius:0} .keys .n0{background:var(--layer-2)} .keys .n0:hover{background:var(--layer-2-hover)} .keys .op{background:var(--layer-active)} .keys .op:hover{background:var(--layer-accent-hover)}
 .sum2{min-height:73px;margin-top:8px} .sum2 div{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 16px;border-bottom:1px solid var(--border-subtle);font-size:20px;letter-spacing:0} .sum2 span{font-size:12px;color:var(--text-2);letter-spacing:.32px}
 .card .calc-in,.panel .calc-in{height:40px;margin-top:12px;background-color:var(--field-2);font-size:16px;text-align:right} .tape{margin:8px 0 0;padding:0;list-style:none} .tape button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:7px 16px;border:0;border-bottom:1px solid var(--border-subtle);background:none;color:var(--text-2);text-align:left;cursor:pointer;overflow-wrap:anywhere} .tape button:hover{background:var(--layer-hover);color:var(--text)}
@@ -341,11 +341,11 @@ const finder=hint=>{const input=el('input',{type:'text',placeholder:hint,'aria-l
   return el('div',{class:'search'},icon('search'),input)};
 
 function shell(){
-  document.getElementById('about').replaceChildren(...(state?['ARLU '+state.version+' · The Architect’s Launcher · Developed by ',el('a',{href:'https://github.com/HolagundiWorks',target:'_blank',rel:'noopener noreferrer'},'HolagundiWorks')]:[]));
+  document.getElementById('about').replaceChildren(...(state?['ARLU '+state.version+' · The Architect’s Launcher · Developed by ',el('a',{href:'https://github.com/HolagundiWorks',target:'_blank',rel:'noopener noreferrer'},'Holagundi Works'),' · ',el('a',{href:'mailto:office@hcworks.in'},'office@hcworks.in')]:[]));
   document.getElementById('nav').replaceChildren(...(state?[['Home','home'],['Notes','notes'],['Files','files']].map(([name,tab])=>el('button',{'aria-current':view.tab===tab?'page':null,onclick:()=>go({tab})},name)):[]));
   const beside=state&&view.tab!=='home';
-  document.getElementById('tools').replaceChildren(...(beside?[iconic('Archi Calc','calculator',()=>{panel=!panel;shell();if(panel)sum.focus()},'',{'aria-expanded':String(panel)})]:[]));
-  if(!beside||!panel)side.replaceChildren();else if(!side.contains(calculator))side.replaceChildren(el('aside',{class:'panel','aria-label':'Archi Calc'},calculator));
+  document.getElementById('tools').replaceChildren(...(beside?[iconic('Calculator','calculator',()=>{panel=!panel;shell();if(panel)sum.focus()},'',{'aria-expanded':String(panel)})]:[]));
+  if(!beside||!panel)side.replaceChildren();else if(!side.contains(calculator))side.replaceChildren(el('aside',{class:'panel','aria-label':'Calculator'},calculator));
 }
 /** Carbon's data table in full: title, toolbar with search, batch actions, sorted columns, a menu in every row and pages. */
 function listing(it){
@@ -513,7 +513,7 @@ function beat(){
 }
 setInterval(beat,500);
 
-// Archi Calc: the phone works it out, as it does there
+// Calculator: the phone works it out, as it does there
 
 const tape=[],past=el('ul',{class:'tape','aria-label':'Earlier calculations'}),worked=el('div',{class:'sum2','aria-live':'polite'}),sum=el('input',{class:'calc-in',autocomplete:'off',placeholder:'12\'6" × 10 + 2',  'aria-label':'Calculation','data-key':'calc','data-saved':''});
 let asking=0,result=null;
@@ -536,7 +536,7 @@ function press(key){
   sum.focus();reckon();
 }
 const KEYS=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0','.','\'','"','=','+'];
-const calculator=el('div',{},el('h2',{},'Archi Calc'),sum,worked,el('div',{class:'keys'},KEYS.map(key=>el('button',{class:'btn '+(/[0-9.]/.test(key)?'n0':key==='='?'primary':'op'),style:key==='='?'grid-column:1/4;grid-row:6':null,'aria-label':{'⌫':'Delete','C':'Clear','\'':'Feet','"':'Inches','÷':'Divide','×':'Multiply','−':'Subtract','+':'Add','=':'Equals'}[key]||key,onmousedown:event=>event.preventDefault(),onclick:()=>press(key)},key==='\''?'′ ft':key==='"'?'″ in':key))),past);
+const calculator=el('div',{},el('h2',{},'Calculator'),sum,worked,el('div',{class:'keys'},KEYS.map(key=>el('button',{class:'btn '+(/[0-9.]/.test(key)?'n0':key==='='?'primary':'op'),style:key==='='?'grid-column:1/4;grid-row:6':null,'aria-label':{'⌫':'Delete','C':'Clear','\'':'Feet','"':'Inches','÷':'Divide','×':'Multiply','−':'Subtract','+':'Add','=':'Equals'}[key]||key,onmousedown:event=>event.preventDefault(),onclick:()=>press(key)},key==='\''?'′ ft':key==='"'?'″ in':key))),past);
 lines();
 
 // Notes

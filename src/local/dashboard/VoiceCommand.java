@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /** What was said, turned into something ARLU can do. A new tool joins by adding its phrases here. */
 final class VoiceCommand {
     enum Act {
-        HOME, PLAN, HEALTH, CALCULATOR, BYELAWS, NOTES, SITE, APPS, SETTINGS,
+        HOME, PROJECTS, CLIENTS, CONTRACTORS, TASKS, SCHEDULE, TOOLS, SUN, HEALTH, CALCULATOR, BYELAWS, NOTES, SITE, APPS, SETTINGS,
         NOTE, MEASURE, SELECTION, TASK, FOLLOW_UP, VISIT,
         FOCUS_START, FOCUS_PAUSE, WATER, BREATHE, BREATHE_FOCUS, BREATHE_CALM,
         MUSIC, MUSIC_JAZZ, MUSIC_MEDITATE, MUSIC_STOP, CANCEL;
@@ -40,7 +40,8 @@ final class VoiceCommand {
     private static final Map<String,Act> FIXED=new LinkedHashMap<>();
     static {
         phrases(Act.HOME,OPEN,"home","dashboard"); FIXED.put("go home",Act.HOME);
-        phrases(Act.PLAN,OPEN,"plan","plans","planner","tasks","follow ups","site visits","meetings");
+        phrases(Act.PROJECTS,OPEN,"projects"); phrases(Act.CLIENTS,OPEN,"clients"); phrases(Act.CONTRACTORS,OPEN,"contractors"); phrases(Act.TOOLS,OPEN,"tools"); phrases(Act.SUN,OPEN,"sun path","wind");
+        phrases(Act.TASKS,OPEN,"tasks","follow ups"); phrases(Act.SCHEDULE,OPEN,"schedule","calendar","site visits","meetings");
         phrases(Act.HEALTH,OPEN,"health");
         phrases(Act.CALCULATOR,OPEN,"calculator");
         phrases(Act.BYELAWS,OPEN,"bye laws","by laws","building rules");
@@ -62,7 +63,7 @@ final class VoiceCommand {
         phrases(Act.MUSIC_STOP,STOP,"music","jazz","meditation");
         FIXED.put("cancel",Act.CANCEL); FIXED.put("never mind",Act.CANCEL); FIXED.put("close",Act.CANCEL);
         // The screens' own names are enough by themselves; "note" and "task" are not, as more words may be on the way.
-        for(String name:new String[]{"home","plan","health","calculator","notes","settings"}) FIXED.put(name,FIXED.get("open "+name));
+        for(String name:new String[]{"home","projects","clients","contractors","tasks","schedule","tools","health","calculator","notes","settings"}) FIXED.put(name,FIXED.get("open "+name));
     }
     private static void phrases(Act act,String[] verbs,String... names) {
         for(String verb:verbs) for(String name:names) FIXED.put(verb+" "+name,act);

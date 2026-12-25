@@ -30,6 +30,10 @@ final class Units {
     private Units() { }
 
     static Unit of(SiteFile.Item item) { return item.shape.steel(item.unit,item.name)?new Unit(item.unit,2,item.unit.equals("MT")?"0.162":"0.000162",2,true):of(item.unit); }
+    /** All units, those of the wanted system before the others. */
+    static java.util.List<Unit> all(boolean imperial) {
+        java.util.List<Unit> all=new java.util.ArrayList<>(ALL.values()); all.sort(java.util.Comparator.comparingInt(one->one.dimensions==0?1:imperial==!one.name.matches("Rm|sq m|cu m")?0:2)); return all;
+    }
     static Unit of(String name) { Unit unit=ALL.get(name); return unit==null?ALL.get("Nos"):unit; }
 
     /** The rounded quantity of {description, nos, length, breadth, height}. Null without figures; throws when its lengths do not suit the unit. */

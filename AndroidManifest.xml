@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.arto" android:versionCode="2" android:versionName="1.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.arto" android:versionCode="4" android:versionName="2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="32" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -13,7 +13,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <queries><provider android:authorities="com.google.android.apps.docs.storage" /></queries>
+    <!-- Only after "Sync with Google Calendar" was chosen in Schedule. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <queries><provider android:authorities="com.google.android.apps.docs.storage" /><provider android:authorities="com.android.calendar" /></queries>
     <application android:label="ARTO" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name="local.dashboard.ArtoActivity" android:screenOrientation="portrait" android:exported="true" android:launchMode="singleTask" android:configChanges="uiMode">
             <intent-filter>
@@ -47,5 +50,7 @@
         <!-- A process of its own: see VoiceService. -->
         <service android:name="local.dashboard.VoiceService" android:exported="false" android:process=":voice" />
         <service android:name="local.dashboard.ArluService" android:exported="false" />
+        <!-- ARLU hands over the notes and plans it held before it became only a launcher. -->
+        <provider android:name="local.dashboard.HandoverProvider" android:authorities="local.arto.handover" android:exported="true" />
     </application>
 </manifest>

@@ -49,7 +49,7 @@ final class PcLink {
         body.addView(turn,new LinearLayout.LayoutParams(-2,dp(activity,44)));
         Runnable news=()->{
             ArluWeb web=ArluService.running(); steps.removeAllViews();
-            if(web==null) steps.addView(Popup.text(activity,"See this dashboard, your notes and Archi Calc in the browser of a PC on the same Wi-Fi, and fetch the files saved here. Everything stays on this phone.",Type.TITLE,Md.ON_SURFACE));
+            if(web==null) steps.addView(Popup.text(activity,"See this dashboard, your notes and the calculator in the browser of a PC on the same Wi-Fi, and fetch the files saved here. Everything stays on this phone.",Type.TITLE,Md.ON_SURFACE));
             else {
                 String address=ArluWeb.address(); String[][] all={{"Open on the PC",address==null?"No Wi-Fi":"https://"+address+":"+web.port()},{"Enter this code",web.code().substring(0,3)+" "+web.code().substring(3)}};
                 for(String[] step:all) {

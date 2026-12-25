@@ -24,9 +24,9 @@ import java.util.Set;
 /** Everything the user has entered, as one JSON file in Downloads. Needs Android 10 to write, not to read. */
 final class Backup {
     /** Of these, what the user has written, which is encrypted on the phone. */
-    private static final java.util.List<String> SEALED=java.util.Arrays.asList("notes",SiteStore.NAME,ByloStore.NAME,"personal-dashboard","calculator");
+    private static final java.util.List<String> SEALED=java.util.Arrays.asList("notes",SiteStore.NAME,ByloStore.NAME,Directory.NAME,Profile.NAME,"personal-dashboard","calculator");
     /** Weather, flights, the running timer and today's water are left out: they are fetched again or soon out of date. */
-    private static final String[] STORES={"notes",SiteStore.NAME,ByloStore.NAME,"personal-dashboard","calculator","dashboard-settings","wellness-reminders","dials"};
+    private static final String[] STORES={"notes",SiteStore.NAME,ByloStore.NAME,Directory.NAME,Profile.NAME,"personal-dashboard","calculator","dashboard-settings","wellness-reminders","dials"};
     private static final int FORMAT=1;
 
     /** A file that was read and checked in full, ready to replace what is on the phone. */

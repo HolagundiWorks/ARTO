@@ -205,7 +205,7 @@ final class ArluWeb {
             case "/file": return file(query(query,"id"));
             case "/pdf": {
                 String id=query(query,"id"); NoteStore.Note note=onMain(()->found(store().find(id)));
-                ByteArrayOutputStream out=new ByteArrayOutputStream(); NotePdf.write(note,out);
+                ByteArrayOutputStream out=new ByteArrayOutputStream(); NotePdf.write(context,note,out);
                 return attached(NotePdf.fileName(note),"application/pdf",out.toByteArray());
             }
             case "/moon": {
@@ -288,7 +288,6 @@ final class ArluWeb {
         String version=""; try { version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName; } catch(android.content.pm.PackageManager.NameNotFoundException unlikely) { }
         JSONObject state=new JSONObject().put("version",version).put("day",home().day()).put("events",events).put("tasks",list(plan,plan.tasks())).put("follow",list(plan,plan.followUps())).put("notes",notes).put("kinds",kinds)
             .put("timer",new JSONObject().put("focus",timer.focus).put("running",timer.running).put("left",timer.remaining).put("minutes",PomodoroTimer.minutes(context)).put("done",PomodoroTimer.completedToday(context)));
-        if(App.HEALTH) state.put("water",new JSONObject().put("count",HydrationReminder.glassesToday(context)).put("goal",DashboardSettings.hydrationGoal(DashboardSettings.store(context))));
         return state;
     }
     private static JSONArray list(PersonalData plan,java.util.List<PersonalData.Entry> entries) throws JSONException {
@@ -323,7 +322,6 @@ final class ArluWeb {
             case "tick": plan.done(id,body.getBoolean("on")); break;
             case "dropTask": plan.removeTask(id); break;
             case "dropFollow": plan.removeFollowUp(id); break;
-            case "water": HydrationReminder.logGlass(context,false); break;
             case "timer": if(PomodoroTimer.state(context).running!=body.getBoolean("on")) PomodoroTimer.toggle(context); break;
             case "timerReset": PomodoroTimer.reset(context); break;
             case "minutes": { int minutes=body.getInt("value"); if(minutes<1 || minutes>TimerDial.MAX_MINUTES) throw new No("Between 1 and "+TimerDial.MAX_MINUTES+" minutes"); PomodoroTimer.setDuration(context,minutes); break; }

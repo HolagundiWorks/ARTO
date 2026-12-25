@@ -11,9 +11,9 @@ public final class VoiceCommandTest {
         if(command!=null) throw new AssertionError(said+": expected no command but got "+command.act);
     }
     public static void main(String[] args) {
-        is("open plan",VoiceCommand.Act.PLAN,""); is("notes",VoiceCommand.Act.NOTES,"");
+        is("open projects",VoiceCommand.Act.PROJECTS,""); is("show my clients",VoiceCommand.Act.CLIENTS,""); is("open the calendar",VoiceCommand.Act.SCHEDULE,""); is("open tools",VoiceCommand.Act.TOOLS,""); is("open the sun path",VoiceCommand.Act.SUN,""); is("notes",VoiceCommand.Act.NOTES,"");
         is("please open the calculator",VoiceCommand.Act.CALCULATOR,""); is("hey are lou open health",VoiceCommand.Act.HEALTH,"");
-        is("lou go to home",VoiceCommand.Act.HOME,""); is("show my tasks",VoiceCommand.Act.PLAN,"");
+        is("lou go to home",VoiceCommand.Act.HOME,""); is("show my tasks",VoiceCommand.Act.TASKS,"");
         is("add a task to call the plumber",VoiceCommand.Act.TASK,"Call the plumber");
         is("new task",VoiceCommand.Act.TASK,""); is("task order cement",VoiceCommand.Act.TASK,"Order cement");
         is("remind me to send the drawings",VoiceCommand.Act.TASK,"Send the drawings");

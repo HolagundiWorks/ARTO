@@ -24,7 +24,7 @@ final class SelectionEditor {
         EditText[] fields=new EditText[3];
         for(int i=0;i<3;i++) {
             fields[i]=TextKeyboard.field(activity,row[i],names[i]);
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,dp(activity,42)); size.setMargins(dp(activity,2),0,dp(activity,2),dp(activity,4));
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,dp(activity,40)); size.setMargins(dp(activity,2),0,dp(activity,2),dp(activity,4));
             screen.addView(fields[i],size);
         }
 
@@ -61,8 +61,9 @@ final class SelectionEditor {
     }
 
     private static TextView action(Activity activity,String value,int color,Runnable click) {
+        TextView sign=Popup.sign(activity,value,color,click); if(sign!=null) return sign;
         TextView text=Md.button(activity,0,color); text.setText(value); text.setTextSize(Type.BODY);
-        text.setTypeface(Md.font(600));
+        Md.face(text,600);
         text.setGravity(Gravity.CENTER); text.setOnClickListener(v->click.run());
         return text;
     }

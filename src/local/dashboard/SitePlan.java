@@ -36,7 +36,7 @@ final class SitePlan extends View {
 
     /** Into `room`, with `line` as the thinnest line and words of this size. */
     static void draw(Canvas canvas,RectF room,ByloForm.Answer answer,float line,float size,Tokens look) {
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG); paint.setTextSize(size); paint.setTypeface(Md.mono(400)); paint.setTextAlign(Paint.Align.CENTER);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG); paint.setTextSize(size); paint.setTypeface(Md.font(400)); paint.setTextAlign(Paint.Align.CENTER);
         double across=answer.site.eastWest.doubleValue(),down=answer.site.northSouth.doubleValue(); if(across<=0 || down<=0) return;
         double wide=across/down>SLENDER?SLENDER*down:across,tall=down/across>SLENDER?SLENDER*across:down; float band=size*2.2f,edge=band+size*.8f;
         double scale=Math.min((room.width()-2*edge)/wide,(room.height()-2*edge)/tall); if(!(scale>0)) return;

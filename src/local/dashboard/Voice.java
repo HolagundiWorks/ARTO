@@ -84,7 +84,6 @@ final class Voice implements VoiceEngine.Listener {
         body.addView(hint,new LinearLayout.LayoutParams(-1,-2));
         Popup.Action cancel=Popup.close("Cancel");
         Popup.Action done=new Popup.Action("Done",Popup.FILLED,()->{ engine.finish(); return false; });
-        AmbientPlayer.quiet(true);
         show(title,body,dictation?new Popup.Action[]{cancel,done}:new Popup.Action[]{cancel});
     }
 
@@ -95,7 +94,6 @@ final class Voice implements VoiceEngine.Listener {
         shown.setOnDismissListener(closed->{
             if(panel!=shown) return;
             panel=null; words=null; dictated=null;
-            AmbientPlayer.quiet(false);
             engine.listen(VoiceEngine.Mode.OFF);
         });
     }
