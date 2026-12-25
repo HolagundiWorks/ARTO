@@ -44,7 +44,7 @@ The calculation is checked against NASA/JPL Horizons for 2026 and 2027: tithis c
 
 ## ARTO at the office
 
-The phone app can work with [ARTO on the desktop](https://github.com/HolagundiWorks/Esti-Desktop), the program for estimates and final bills. Under **Settings, ARTO at the office**, enter the address that ARTO Admin shows under Network sharing, compare the fingerprint, sign in as a company user and choose the projects to join.
+The phone app can work with [ARTO on the desktop](https://github.com/HolagundiWorks/Esti-Desktop), the program for estimates and final bills. Under **Settings, ARTO at the office**, enter the address that ARTO on the main PC shows under **Administration, Network sharing**, compare the fingerprint, sign in as a company user and choose the projects to join.
 
 - **To the office:** tasks, drawings, snags, site visits, minutes, the daily log, queries and running bills measured against the contractor's agreement.
 - **From the office:** the agreed items and rates, quantities billed before, replies and statuses, and the state and amount of each running bill.
