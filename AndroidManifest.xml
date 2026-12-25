@@ -1,16 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.arto" android:versionCode="4" android:versionName="2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.arto" android:versionCode="5" android:versionName="2.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="32" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Keep the page for the PC reachable while the screen is off. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Only while GPS tags are switched on and site measurements are on show. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Only while a photo is taken for a site visit or a snag. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Only after "Sync with Google Calendar" was chosen in Schedule. -->
@@ -37,6 +42,8 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
+        <!-- The dashboard on its side, to stand on a desk with the screen on. -->
+        <activity android:name="local.dashboard.DeskActivity" android:screenOrientation="sensorLandscape" android:exported="false" android:configChanges="uiMode" />
         <receiver android:name="local.dashboard.PomodoroReceiver" android:exported="false" />
         <receiver android:name="local.dashboard.BootReceiver" android:exported="false">
             <intent-filter>
@@ -47,9 +54,27 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- For the phone's home screen. -->
+        <receiver android:name="local.dashboard.Widgets$Today" android:label="ARTO Today" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today" />
+        </receiver>
+        <receiver android:name="local.dashboard.Widgets$Tasks" android:label="ARTO Tasks" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks" />
+        </receiver>
+        <receiver android:name="local.dashboard.Widgets$Schedule" android:label="ARTO Coming up" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_schedule" />
+        </receiver>
+        <receiver android:name="local.dashboard.Widgets$Tools" android:label="ARTO Tools" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tools" />
+        </receiver>
         <!-- A process of its own: see VoiceService. -->
         <service android:name="local.dashboard.VoiceService" android:exported="false" android:process=":voice" />
         <service android:name="local.dashboard.ArluService" android:exported="false" />
+
         <!-- ARLU hands over the notes and plans it held before it became only a launcher. -->
         <provider android:name="local.dashboard.HandoverProvider" android:authorities="local.arto.handover" android:exported="true" />
     </application>

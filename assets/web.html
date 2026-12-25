@@ -99,7 +99,7 @@ tr.entry>td{height:40px;color:var(--text);font-weight:600} tr.entry small{margin
 .sheet td.x .btn{opacity:0;color:var(--icon-2)} .sheet tr:hover>td.x .btn,.sheet td.x .btn:focus-visible{opacity:1} @media(hover:none){.sheet td.x .btn{opacity:1}}
 tr.open{cursor:pointer} tr.open td>button.name{border:0;padding:0;background:none;color:var(--text);cursor:pointer;text-align:left} tr.open button.name:focus-visible{outline-offset:2px}
 td.bad,small.bad{color:var(--text-error)!important} .sum{color:var(--text)!important;font-weight:600}
-.tag{display:inline-block;margin-right:8px;padding:3px 8px;border-radius:var(--radius);background:var(--red);color:var(--on-red);font-size:12px;line-height:12px;height:18px;letter-spacing:.32px;font-weight:400}
+.tag{display:inline-block;white-space:nowrap;flex:none;margin-right:8px;padding:3px 8px;border-radius:var(--radius);background:var(--red);color:var(--on-red);font-size:12px;line-height:12px;height:18px;letter-spacing:.32px;font-weight:400}
 /* Pagination */
 .pages{display:flex;align-items:center;min-height:40px;border-top:1px solid var(--border-subtle);color:var(--text-2)} .pages label{display:flex;align-items:center;padding-left:16px;color:var(--text)} .pages select{width:auto;height:40px;border:0;border-right:1px solid var(--border-subtle);border-radius:0} .pages>span{padding:0 16px} .pages>span.of{margin-left:auto} .pages .btn{width:40px;height:40px;border-radius:0;border-left-color:var(--border-subtle)} .pages .btn:disabled{background:none}
 /* Tile, empty state */
@@ -435,8 +435,8 @@ const none=text=>el('p',{class:'big',style:'font-size:20px;color:var(--helper)'}
 function home(){
   const day=state.day,w=day.weather,a=day.air,wide=(lg,md,node)=>cell(lg,md,node);
   const look=a&&(a.aqi<=50?'good':a.aqi<=100?'fair':a.aqi<=150?'poor':'bad');
-  return [el('div',{class:'grid home'},
-    wide(4,4,card('Today'+(day.place?' · '+day.place:''),el('span',{class:'tag plain'},'Phone '+day.battery),el('div',{class:'big',id:'clock'}),el('p',{id:'date'}),facts([['Sunrise',ofDay(day.sun[0][0])],['Sunset',ofDay(day.sun[day.sun.length-1][0])]]))),
+  return [day.greeting?el('div',{class:'head',style:'margin-bottom:16px'},el('div',{},el('h1',{},day.greeting))):'',el('div',{class:'grid home'},
+    wide(state.water?4:8,4,card('Today'+(day.place?' · '+day.place:''),el('span',{class:'tag plain'},'Phone '+day.battery),el('div',{class:'big',id:'clock'}),el('p',{id:'date'}),facts([['Sunrise',ofDay(day.sun[0][0])],['Sunset',ofDay(day.sun[day.sun.length-1][0])]]))),
     wide(4,4,card('Weather',w?el('span',{class:'tag plain'},w.sky):null,w?[el('div',{class:'big'},w.temperature),el('p',{},w.range),facts([['Humidity · Rain',w.humidity+' · '+w.rain],['Wind from',w.wind]])]:none('Unavailable'))),
     wide(4,4,card('Air quality',a?el('span',{class:'tag '+look},a.quality.replace(' for sensitive groups','')):null,a?[el('div',{class:'big'},a.aqi,el('small',{},'US AQI')),el('p',{},a.quality),facts([['Fine dust, PM2.5',a.dust]])]:none('Unavailable'))),
     state.water?wide(4,4,water()):null),

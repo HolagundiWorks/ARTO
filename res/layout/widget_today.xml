@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/widget" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top">
+        <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="h:mm" android:format24Hour="h:mm" android:timeZone="Asia/Kolkata" android:textSize="36sp" android:includeFontPadding="false" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+        <TextClock android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:format12Hour="a" android:format24Hour="a" android:timeZone="Asia/Kolkata" android:textSize="13sp" android:textColor="@color/text_secondary" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+        <ImageView android:layout_width="48dp" android:layout_height="22dp" android:src="@drawable/logo_arto" android:tint="@color/text" android:contentDescription="ARTO"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp">
+        <TextClock android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:format12Hour="EEE, d MMMM" android:format24Hour="EEE, d MMMM" android:timeZone="Asia/Kolkata" android:textSize="13sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+        <TextView android:id="@+id/place" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/link" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/heat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="20sp" android:textColor="@color/text_secondary" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+        <TextView android:id="@+id/sky" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textSize="13sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+        <TextView android:id="@+id/air" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="20sp" android:textColor="@color/text_secondary" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>

@@ -50,7 +50,7 @@ final class Md {
      * The one layout grid, in steps of 4 dp: screen edge, space between parts, space between groups, space inside a field or a dialog, the title bar, and the top bar of a page.
      * A card has no fill, border or shadow, so what is in it begins at the screen edge; dividers and space hold it together.
      */
-    static final int MARGIN=12, GAP=8, GROUP=12, PAD=0, INSET=8, BAR=40, HEAD=40;
+    static final int MARGIN=12, GAP=8, GROUP=12, PAD=0, INSET=8, BAR=40, HEAD=40, LOGO=32;
 
     /** Where a page runs on under a floating bar: what it keeps free at its end, and at the foot of the screen when the bar is away, in dp. */
     static int below,edge;
@@ -124,9 +124,15 @@ final class Md {
     static final ShapeAppearanceModel ROUND=ShapeAppearanceModel.builder().setAllCornerSizes(new RelativeCornerSize(.5f)).build();
 
     /** A flat Material button with no padding or minimum size of its own, so it fills the space it is given. */
-    static MaterialButton button(Context context,int fill,int textColor) {
+    static MaterialButton button(Context context,int fill,int textColor) { return button(context,fill,textColor,false); }
+    /** Seen at `BUTTON` high whatever room it is given, all of which it answers over. */
+    private static final class Even extends MaterialButton {
+        Even(Context context) { super(context); }
+        @Override protected void onSizeChanged(int width,int height,int before,int was) { super.onSizeChanged(width,height,before,was); int over=Math.max(0,(height-Math.round(BUTTON*getResources().getDisplayMetrics().density))/2); if(over!=getInsetTop()) { setInsetTop(over); setInsetBottom(over); } }
+    }
+    static MaterialButton button(Context context,int fill,int textColor,boolean even) {
         float density=context.getResources().getDisplayMetrics().density;
-        MaterialButton button=new MaterialButton(context);
+        MaterialButton button=even?new Even(context):new MaterialButton(context);
         button.setAllCaps(false); button.setLetterSpacing(0); button.setGravity(Gravity.CENTER);
         button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(0); button.setMinimumHeight(0);
         button.setPadding(0,0,0,0); button.setInsetTop(0); button.setInsetBottom(0);

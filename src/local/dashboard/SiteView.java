@@ -2,6 +2,7 @@ package local.dashboard;
 
 import android.app.Activity;
 import android.app.Dialog;
+import org.json.JSONObject;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -41,7 +42,7 @@ final class SiteView extends LinearLayout {
     /** @param choose  opens the phone's file picker for a rate list, which then goes to `receive` */
     SiteView(Activity activity,Runnable choose) {
         super(activity); this.activity=activity; this.choose=choose; store=new SiteStore(activity); directory=new Directory(activity); site=new Site(activity,this::placed);
-        setOrientation(VERTICAL); setBackgroundColor(Md.SURFACE); setPadding(dp(Md.MARGIN),dp(Md.GAP),dp(Md.upright(activity)?Md.MARGIN:Md.GAP),dp(Md.below>0?0:Md.MARGIN));
+        setOrientation(VERTICAL); setBackgroundColor(Md.SURFACE); setPadding(dp(Md.MARGIN),0,dp(Md.upright(activity)?Md.MARGIN:Md.GAP),dp(Md.below>0?0:Md.MARGIN));
         showAll();
     }
 
@@ -88,11 +89,15 @@ final class SiteView extends LinearLayout {
     java.util.function.Consumer<Boolean> whole=on->{ };
     boolean opened() { return open!=null; }
 
+    /** An agreement of the office is only for the project it was made for. */
+    private List<SiteFile> lists() { List<SiteFile> all=store.lists(); Directory.Entry here=directory.find(Directory.Kind.PROJECT,project); String office=here==null?"":here.get(Esti.FACT); all.removeIf(one->Esti.of(one) && !one.get("id").equals("esti-"+office)); return all; }
+    void reload() { if(open==null) showAll(); else show(open); }
+
     // The list of all
 
     void showAll() {
         open=null; removeAllViews(); scroll=null; gps=null; site.listen(false);
-        List<SiteFile> lists=store.lists(),sheets=store.sheets(project,directory);
+        List<SiteFile> lists=lists(),sheets=store.sheets(project,directory);
         whole.accept(false); boolean upright=Md.upright(activity); LinearLayout body=column(); if(upright) body.setPadding(0,0,0,dp(Popup.UNDER));
         else {
             LinearLayout header=row(); String[] names={"New measurement","Open rate list"}; Runnable[] actions={this::begin,choose};
@@ -102,29 +107,31 @@ final class SiteView extends LinearLayout {
         TextView under=single(label(named(project),Type.HEADLINE,Md.ON_SURFACE,600)); Md.heading(under); body.addView(under,new LayoutParams(-1,dp(Md.TOUCH)));
         if(lists.isEmpty() && sheets.isEmpty()) body.addView(Popup.empty(activity,"ic_ruler","Nothing to measure yet","Measure by the rate list your contractor sent from COBIT, or make your own items of work."));
         if(!sheets.isEmpty()) section(body,"Measurements");
-        for(SiteFile one:sheets) entry(body,title(one),(one.own()?"Own items":one.get("code"))+(one.get("client").isEmpty()?"":" · "+one.get("client"))+" · "+(one.correction()?"Correction copy, "+count(one.changed(),"change"):count(one.rows.size(),"measurement"))+(one.sealed()==0?"":" · "+one.sealed()+" on site"),one.sent==0?"Not sent":"Sent "+stamp(one.sent),one);
+        for(SiteFile one:sheets) entry(body,title(one),(one.own()?"Own items":one.get("code"))+(one.get("client").isEmpty()?"":" · "+one.get("client"))+" · "+(one.correction()?"Correction copy, "+count(one.changed(),"change"):count(one.rows.size(),"measurement"))+(one.sealed()==0?"":" · "+one.sealed()+" on site"),Esti.of(one)?Esti.state(activity,one):one.sent==0?"":"Sent "+stamp(one.sent),one);
         if(!lists.isEmpty()) section(body,"Rate lists");
-        for(SiteFile one:lists) entry(body,one.work(),(one.get("contractor").isEmpty()?"":one.get("contractor")+" · ")+contract(one)+" · "+count(one.items.size(),"item"),stamp(one.made),one);
+        for(SiteFile one:lists) entry(body,called(one),(Esti.of(one) || one.get("contractor").isEmpty()?"":one.get("contractor")+" · ")+contract(one)+" · "+count(one.items.size(),"item"),stamp(one.made),one);
         if(upright && !lists.isEmpty()) { LayoutParams end=new LayoutParams(-2,dp(Md.TOUCH)); body.addView(action("Open another rate list",Md.PRIMARY,choose),end); }
         ScrollView all=scroll(body); addView(upright?Popup.floating(activity,all,Popup.fab(activity,"ic_add","New measurement",this::begin),0):all,new LayoutParams(-1,0,1));
     }
-    private void section(LinearLayout body,String name) { body.addView(Popup.section(activity,name)); }
+    private void section(LinearLayout body,String name) { body.addView(Popup.section(activity,name)); body.addView(rule(),new LayoutParams(-1,dp(1))); }
     private void entry(LinearLayout body,String title,String detail,String right,SiteFile file) {
-        LinearLayout line=row(),words=column(); line.setPadding(dp(Md.PAD),dp(4),dp(Md.PAD),dp(4)); line.setMinimumHeight(dp(Md.TOUCH)); line.setBackground(Md.press(activity,0));
+        LinearLayout line=row(),words=column(); line.setPadding(0,dp(8),0,dp(8)); line.setMinimumHeight(dp(Md.TOUCH)); line.setBackground(Md.press(activity,0));
         words.addView(single(label(title,Type.TITLE,Md.ON_SURFACE,600))); TextView more=single(label(detail,Type.BODY,Md.ON_SURFACE_VARIANT,400)); more.setPadding(0,dp(4),0,0); words.addView(more);
         line.addView(words,new LayoutParams(0,-2,1)); line.addView(label(right,Type.CAPTION,Md.OUTLINE,400)); line.setOnClickListener(v->show(file));
         LayoutParams size=new LayoutParams(-1,-2); body.addView(line,size); body.addView(rule(),new LayoutParams(-1,dp(1)));
     }
     static String title(SiteFile sheet) { return sheet.work()+(sheet.name.isEmpty()?"":" · "+sheet.name); }
-    private static String contract(SiteFile file) { return ("Contract "+file.get("number")).trim()+" v"+file.get("version"); }
+    /** The office has an agreement with each contractor; the project is known. */
+    private static String called(SiteFile list) { return Esti.of(list)?list.get("contractor"):list.work(); }
+    private static String contract(SiteFile file) { return Esti.of(file)?"Esti agreement "+file.get("version"):("Contract "+file.get("number")).trim()+" v"+file.get("version"); }
     private static String count(int count,String one) { return count+" "+one+(count==1?"":"s"); }
 
     /** Asks which rate list, if there are several, and then for the project code. */
     private void begin() {
-        List<SiteFile> lists=store.lists();
+        List<SiteFile> lists=lists();
         LinearLayout body=column(); Dialog[] page={null};
         option(body,"Your own items","Make the items of work yourself","",()->{ page[0].dismiss(); own(); });
-        for(SiteFile one:lists) option(body,one.work(),(one.get("contractor").isEmpty()?"":one.get("contractor")+" · ")+contract(one),"",()->{ page[0].dismiss(); askCode(one); });
+        for(SiteFile one:lists) option(body,called(one),(Esti.of(one) || one.get("contractor").isEmpty()?"":one.get("contractor")+" · ")+contract(one),"",()->{ page[0].dismiss(); askCode(one); });
         option(body,"Open a rate list","A file from COBIT","",()->{ page[0].dismiss(); choose.run(); });
         page[0]=Popup.page(activity,"Measure by",scroll(body),Popup.close("Cancel"));
     }
@@ -155,6 +162,8 @@ final class SiteView extends LinearLayout {
     }
     private void put(SiteFile sheet,SiteFile.Item item,String name,String unit) { sheet.items.set(sheet.items.indexOf(item),new SiteFile.Item(item.key,name,unit,item.rate,item.shape)); keep(sheet); }
     private void askCode(SiteFile list) {
+        // The office chose the project already.
+        if(Esti.of(list)) { SiteFile bill=store.start(list,list.get("code")); JSONObject agreement=Esti.agreement(activity,bill); if(agreement!=null) bill.name="RA bill "+agreement.optInt("NextBill")+", "+list.get("contractor"); if(bill.name.length()>60) bill.name=bill.name.substring(0,60); bill.imperial=list.items.stream().filter(one->one.unit.contains("ft")).count()*2>list.items.size(); add(bill); return; }
         ask("Project code","The code the contractor gave for "+list.work(),"","Start",typed->{
             if(typed.isEmpty()) return "Enter the project code";
             if(!SiteFile.same(typed,list.get("code"))) return "That is not the code of this rate list. Ask the contractor for it.";
@@ -173,7 +182,7 @@ final class SiteView extends LinearLayout {
         int at=scroll!=null && open!=null && same(open,file)?scroll.getScrollY():0;
         open=file; removeAllViews(); gps=null;
         whole.accept(true); LinearLayout header=row(); LayoutParams first=new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)); first.setMargins(-dp(Md.EDGE),0,0,0); if(!Md.upright(activity)) header.addView(Popup.icon(activity,"ic_back","Back to all measurements",this::showAll),first);
-        TextView title=single(label(file.measured()?title(file):file.work(),Type.TITLE,Md.ON_SURFACE,600)); header.addView(title,new LayoutParams(0,-1,1));
+        TextView title=single(label(file.measured()?title(file):called(file),Type.TITLE,Md.ON_SURFACE,600)); header.addView(title,new LayoutParams(0,-1,1));
         // Upright, what can be done with it stands in a row of its own.
         boolean upright=Md.upright(activity); LinearLayout tools=upright?row():header;
         if(file.measured()) {
@@ -184,7 +193,7 @@ final class SiteView extends LinearLayout {
         header.addView(Popup.icon(activity,"ic_trash","Delete",()->Popup.confirm(activity,file.measured()?"Delete these measurements?":"Delete this rate list?",file.measured()?"They cannot be brought back.":"Measurements taken by it stay.","Keep","Delete",()->{ store.delete(file); showAll(); })),new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)));
         addView(header,new LayoutParams(-1,dp(Md.HEAD))); if(upright && file.measured()) addView(tools,new LayoutParams(-1,dp(Md.TOUCH)));
         List<String> about=new ArrayList<>(); if(file.own()) about.add("Own items"); else if(file.measured()) about.add("Project "+file.get("code")); for(String one:new String[]{file.get("client"),file.get("site"),file.get("contractor"),file.own()?"":contract(file)}) if(!one.isEmpty()) about.add(one);
-        if(file.measured()) about.add(file.sent==0?"Not sent":"Sent "+stamp(file.sent));
+        if(file.measured() && file.sent!=0 && !Esti.of(file)) about.add("Sent "+stamp(file.sent)); if(file.measured() && !Esti.state(activity,file).isEmpty()) about.add(0,Esti.state(activity,file));
         TextView detail=single(label(String.join(" · ",about),Type.CAPTION,Md.OUTLINE,400));
         if(!file.measured()) { detail.setPadding(dp(4),dp(4),0,dp(4)); addView(detail); }
         else {
@@ -209,7 +218,7 @@ final class SiteView extends LinearLayout {
     }
 
     private void sheet(LinearLayout body,SiteFile file) {
-        boolean upright=Md.upright(activity); int number=0;
+        boolean upright=Md.upright(activity); int number=0; java.util.Map<String,JSONObject> works=Esti.works(Esti.agreement(activity,file)); BigDecimal bill=BigDecimal.ZERO;
         for(SiteFile.Item item:file.items) {
             List<SiteFile.Row> rows=file.rows(item.key); if(rows.isEmpty() && !file.own()) continue;
             Units.Unit unit=Units.of(item); BigDecimal sum=BigDecimal.ZERO; boolean wrong=false; int at=0;
@@ -223,8 +232,11 @@ final class SiteView extends LinearLayout {
                 if(one.mark.gone()) Table.strike(line);
             }
             TextView add=action("Add",Md.PRIMARY,()->measure(item,null)); add.setContentDescription("Add a measurement to "+item.name); table.foot(add,"",wrong?unit.needs():ArchiCalc.number(sum)+" "+unit.name,wrong?Md.ERROR:Md.ON_SURFACE);
+            JSONObject work=works.get(item.key); if(Esti.of(file)) bill=bill.add(EstiBill.amount(sum,item.rate));
+            if(work!=null) { BigDecimal before=Esti.number(work,"PreviousQuantity"),agreed=Esti.number(work,"AgreedQuantity"),all=(before==null?BigDecimal.ZERO:before).add(sum); boolean over=agreed!=null && all.compareTo(agreed)>0; TextView told=label((before==null || before.signum()==0?"":"Billed before "+ArchiCalc.number(before)+" · up to date "+ArchiCalc.number(all)+" · ")+(agreed==null?"":over?"over the agreed "+ArchiCalc.number(agreed)+" · ":"agreed "+ArchiCalc.number(agreed)+" · ")+"₹"+item.rate,Type.CAPTION,over?Md.WARNING:Md.ON_SURFACE_VARIANT,400); told.setPadding(dp(Md.PAD),0,dp(Md.PAD),dp(Md.GAP)); table.addView(told,new LayoutParams(-1,-2)); }
             LayoutParams room=new LayoutParams(-1,-2); room.setMargins(0,0,0,dp(Md.GAP)); body.addView(table,room);
         }
+        if(number>0 && Esti.of(file)) RecordView.line(activity,body,"This bill","As measured, at agreed rates before tax. The office certifies it.",Record.Fees.money(bill),null);
         if(number==0) body.addView(Popup.empty(activity,"ic_ruler","Nothing measured yet",file.own()?"Add an item of work, and then its sizes.":"Add an item of work from the rate list, and then its sizes."));
         com.google.android.material.button.MaterialButton more=Popup.button(activity,"Add item of work",Popup.TONAL,()->{ if(file.own()) make(); else pick(file); }); LayoutParams middle=new LayoutParams(-2,dp(Md.TOUCH)); middle.gravity=Gravity.CENTER_HORIZONTAL; body.addView(more,middle);
     }
@@ -289,6 +301,7 @@ final class SiteView extends LinearLayout {
 
     /** Saves the file for the contractor in Downloads and offers to send it. */
     private void send(SiteFile file) {
+        if(Esti.of(file)) { String no=Esti.send(activity,file); if(!no.isEmpty()) { toast(no); return; } file.sent=System.currentTimeMillis(); keep(file); Esti.now(activity,()->((ArtoActivity)activity).synced(),(wrong,count)->{ if(open==file) show(file); toast(wrong.isEmpty()?"Sent to the office":"It goes when the office can be reached. "+wrong); }); return; }
         if(android.os.Build.VERSION.SDK_INT<29) { toast("Sending needs Android 10"); return; }
         if(file.rows.isEmpty()) { toast("Nothing is measured yet"); return; }
         for(SiteFile.Row row:file.rows) try { Units.quantity(row.cells,Units.of(file.item(row.key))); } catch(IllegalArgumentException | ArithmeticException no) { toast("Correct the measurements marked Check first"); return; }

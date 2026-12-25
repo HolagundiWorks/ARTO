@@ -62,6 +62,15 @@ final class Vault {
         return safe;
     }
 
+    /** A file sealed with the same key. Where the phone cannot keep one it stays as it is, like the stores. */
+    static byte[] seal(Context context,String about,byte[] plain) throws GeneralSecurityException {
+        open(context,KEYS+"-files"); byte[] body=key==null?plain:Crypt.seal(key,about,plain),whole=new byte[body.length+1]; whole[0]=(byte)(key==null?0:1); System.arraycopy(body,0,whole,1,body.length); return whole;
+    }
+    static byte[] open(Context context,String about,byte[] whole) throws GeneralSecurityException {
+        open(context,KEYS+"-files"); if(whole.length==0) throw new GeneralSecurityException("Empty"); byte[] body=java.util.Arrays.copyOfRange(whole,1,whole.length);
+        if(whole[0]==0) return body; if(key==null) throw new GeneralSecurityException("No key"); return Crypt.open(key,about,body);
+    }
+
     /** True once after the phone has lost its key, as some do when their security is reset: what was sealed cannot be read again. */
     static synchronized boolean lost(Context context) {
         SharedPreferences keys=context.getSharedPreferences(KEYS,Context.MODE_PRIVATE); boolean lost=keys.getBoolean("lost",false);

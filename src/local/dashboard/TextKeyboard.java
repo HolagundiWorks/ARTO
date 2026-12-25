@@ -61,6 +61,10 @@ final class TextKeyboard extends LinearLayout {
     /** Not parted in landscape: for keys that have only a part of the screen. */
     TextKeyboard whole() { whole=true; build(); follow(); return this; }
 
+    private boolean exact;
+    /** Offers no capitals: for addresses, user names and passwords. */
+    TextKeyboard exact() { exact=true; follow(); return this; }
+
     private static Keys into(Supplier<EditText> target) {
         return new Keys() {
             private int from(EditText edit) { return Math.max(0,Math.min(edit.getSelectionStart(),edit.getSelectionEnd())); }
@@ -103,6 +107,7 @@ final class TextKeyboard extends LinearLayout {
 
     /** Offers a capital at the start of the text and of each sentence. Call when the field changes. */
     void follow() {
+        if(exact) { setCapital(false); return; }
         String before=keys.before();
         setCapital(before.isEmpty() || before.endsWith(". ") || before.endsWith("\n"));
     }

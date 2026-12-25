@@ -31,7 +31,7 @@ final class BackupPassword {
         try { return Crypt.lock(App.NAME,password,text); } catch(GeneralSecurityException error) { throw new IOException(error); }
     }
 
-    static String about(Context context) { return of(context).isEmpty()?"Not set. Whoever has the file can read it":"Set. New backups are encrypted"; }
+    static String about(Context context) { return of(context).isEmpty()?"Without one, whoever has the file can read it":"Set. New backups are encrypted"; }
 
     /** Sets one, or changes or removes the one there is. `changed` runs once that is done. */
     static void change(Activity activity,Runnable changed) {

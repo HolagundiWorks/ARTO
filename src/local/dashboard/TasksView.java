@@ -29,16 +29,15 @@ final class TasksView extends ScrollView {
 
     void reload() {
         body.removeAllViews();
-        section("Tasks","carbon_checkmark",data.tasks(),"No tasks yet",()->task(null),this::task);
+        section("Tasks","carbon_checkmark",data.tasks(),()->task(null),this::task);
         View gap=new View(activity); body.addView(gap,new LinearLayout.LayoutParams(-1,dp(Md.GROUP)));
-        section("Follow-up","ic_followup",data.followUps(),"No follow-ups",()->followUp(null),this::followUp);
+        section("Follow-up","ic_followup",data.followUps(),()->followUp(null),this::followUp);
     }
     /** Tick to finish one; tap its words to change or delete it. */
-    private void section(String name,String icon,List<PersonalData.Entry> items,String empty,Runnable add,Consumer<PersonalData.Entry> edit) {
-        LinearLayout head=new LinearLayout(activity); head.setGravity(Gravity.CENTER_VERTICAL); TextView title=Popup.text(activity,name,Type.TITLE,Md.ON_SURFACE); Md.face(title,600); Md.heading(title);
+    private void section(String name,String icon,List<PersonalData.Entry> items,Runnable add,Consumer<PersonalData.Entry> edit) {
+        LinearLayout head=new LinearLayout(activity); head.setGravity(Gravity.CENTER_VERTICAL); TextView title=Popup.section(activity,name);
         title.setCompoundDrawablesRelative(Popup.drawable(activity,icon,Md.ICON,Md.PRIMARY),null,null,null); title.setCompoundDrawablePadding(dp(8)); head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout.LayoutParams end=new LinearLayout.LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)); end.setMargins(0,0,-dp(Md.EDGE),0); head.addView(Popup.icon(activity,"ic_add","Add to "+name,add),end); body.addView(head,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH))); body.addView(rule(),new LinearLayout.LayoutParams(-1,dp(1)));
-        if(items.isEmpty()) { TextView none=Popup.text(activity,empty,Type.BODY,Md.ON_SURFACE_VARIANT); none.setPadding(0,dp(12),0,dp(12)); body.addView(none); }
         for(PersonalData.Entry item:items) {
             boolean done=data.done(item.id); LinearLayout line=new LinearLayout(activity); line.setGravity(Gravity.CENTER_VERTICAL);
             CheckBox box=new MaterialCheckBox(activity); box.setChecked(done); box.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{Md.PRIMARY,Md.OUTLINE})); box.setPadding(0,0,0,0); box.setContentDescription("Complete "+item.text);
@@ -60,7 +59,7 @@ final class TasksView extends ScrollView {
     static void entry(Activity activity,String title,String value,String hint,String missing,View extra,Predicate<String> save,Runnable delete,Runnable after) {
         float density=activity.getResources().getDisplayMetrics().density; LinearLayout body=column(activity); EditText field=TextKeyboard.field(activity,value,hint); body.addView(field,new LinearLayout.LayoutParams(-1,Math.round(44*density)));
         if(extra!=null) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,Math.round(Md.TOUCH*density)); size.setMargins(0,Math.round(8*density),0,0); body.addView(extra,size); }
-        Dialog[] page={null}; Runnable commit=()->{ String typed=field.getText().toString().trim(); if(typed.isEmpty()) { field.setError(missing); return; } if(save.test(typed)) { page[0].dismiss(); after.run(); } };
+        Dialog[] page={null}; Runnable commit=()->{ String typed=field.getText().toString().trim(); if(typed.isEmpty()) { Popup.wrong(activity,field,missing); return; } if(save.test(typed)) { page[0].dismiss(); after.run(); } };
         // The keys keep their own height at the foot of the page.
         body.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1)); TextKeyboard keyboard=new TextKeyboard(activity,()->field,"Save",commit); body.addView(keyboard,new LinearLayout.LayoutParams(-1,Math.round(TextKeyboard.HEIGHT*density)));
         List<Popup.Action> actions=new java.util.ArrayList<>(); actions.add(Popup.close("Close")); if(delete!=null) actions.add(Popup.run("Delete",Popup.DANGER,()->{ delete.run(); after.run(); })); actions.add(new Popup.Action("Save",Popup.FILLED,()->{ commit.run(); return false; }));

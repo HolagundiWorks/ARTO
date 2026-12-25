@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/widget" android:padding="4dp">
+    <LinearLayout android:id="@+id/projects" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:contentDescription="Projects">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_project" android:tint="@color/link"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Projects" android:textSize="12sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/notes" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:contentDescription="Notes">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/tool_notes" android:tint="@color/link"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Notes" android:textSize="12sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/measure" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:contentDescription="Measure">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/tool_tape" android:tint="@color/link"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Measure" android:textSize="12sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calculator" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:contentDescription="Calculator">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/tool_square" android:tint="@color/link"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Calculator" android:textSize="12sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>

@@ -30,7 +30,7 @@ final class SettingsPage {
     private void fill() {
         body.removeAllViews();
         LinearLayout card=card("You",""); way(card,"Architect and company",Profile.about(activity),()->Profile.show(activity,()->{ fill(); activity.moved(); }));
-        LinearLayout look=card("Appearance",""); choice(look,"Theme",Look.NAMES,Look.chosen(activity),at->{ page.dismiss(); Look.choose(activity,at); }); note(look,"System follows the light or dark setting of the phone.");
+        LinearLayout look=card("Appearance",""); choice(look,"Theme",Look.NAMES,Look.chosen(activity),at->{ page.dismiss(); Look.choose(activity,at); });
         card=card("City","The weather, air, sun path and Panchanga are for this place.");
         MaterialButton change=button("Change",()->City.pick(activity,()->{ activity.moved(); fill(); })); City city=City.chosen(activity); line(card,city.name,city.state,change);
 
@@ -42,14 +42,14 @@ final class SettingsPage {
 
         card=card("Daily focus",""); toggle(card,"Chime when a timer ends","",DashboardSettings.CHIME,true);
 
-        card=card("ARTO",""); way(card,"Backup","Daily on this phone, and in Google Drive",activity::showBackup); way(card,"Use on PC","In its browser, over your Wi-Fi",()->PcLink.show(activity)); way(card,"About ARTO",Maker.line(activity),activity::showAbout);
+        card=card("ARTO",""); way(card,"Widgets","For the phone’s home screen",()->Widgets.show(activity)); way(card,"Backup","Daily on this phone, and in Google Drive",activity::showBackup); way(card,"Esti at the office",Esti.about(activity),()->EstiPage.show(activity,this::fill)); way(card,"Use on PC","In its browser, over your Wi-Fi",()->PcLink.show(activity)); way(card,"About ARTO",Maker.line(activity),activity::showAbout);
     }
     private void put(String key,boolean on) { data.edit().putBoolean(key,on).apply(); activity.moved(); int at=scroll.getScrollY(); fill(); scroll.post(()->scroll.scrollTo(0,at)); }
 
     private static LinearLayout column(ArtoActivity activity) { LinearLayout view=new LinearLayout(activity); view.setOrientation(LinearLayout.VERTICAL); return view; }
     private LinearLayout card(String name,String about) {
-        LinearLayout card=column(activity); card.setPadding(0,dp(12),0,dp(8)); if(body.getChildCount()>0) { View rule=new View(activity); rule.setBackgroundColor(Md.OUTLINE_VARIANT); body.addView(rule,new LinearLayout.LayoutParams(-1,dp(1))); } LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2); body.addView(card,size);
-        TextView title=Popup.text(activity,name,Type.BODY,Md.PRIMARY); Md.face(title,600); Md.heading(title); title.setPadding(0,0,0,dp(4)); card.addView(title); if(!about.isEmpty()) note(card,about); return card;
+        LinearLayout card=column(activity); card.setPadding(0,0,0,dp(8)); if(body.getChildCount()>0) { View rule=new View(activity); rule.setBackgroundColor(Md.OUTLINE_VARIANT); body.addView(rule,new LinearLayout.LayoutParams(-1,dp(1))); } LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2); body.addView(card,size);
+        card.addView(Popup.section(activity,name)); if(!about.isEmpty()) note(card,about); return card;
     }
     private void note(LinearLayout card,String words) { TextView text=Popup.text(activity,words,Type.CAPTION,Md.ON_SURFACE_VARIANT); text.setPadding(0,dp(4),0,dp(4)); card.addView(text); }
     /** A line that opens a page of its own. */

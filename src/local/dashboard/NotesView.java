@@ -120,7 +120,7 @@ final class NotesView extends LinearLayout {
         List<NoteStore.Note> notes=store.all();
         if(notes.isEmpty()) body.addView(Popup.empty(activity,"ic_note","No notes yet","Write a note, measure a site with quantities worked out, or list what was selected."));
         for(NoteStore.Note note:notes) {
-            LinearLayout entry=row(); entry.setPadding(dp(Md.PAD),0,dp(Md.PAD),0);
+            LinearLayout entry=row(); entry.setPadding(0,dp(8),0,dp(8));
             LinearLayout text=column();
             TextView title=label(note.title.trim().isEmpty()?"Untitled":note.title,Type.TITLE,WHITE,semibold);
             single(title); text.addView(title);
@@ -130,9 +130,9 @@ final class NotesView extends LinearLayout {
             entry.addView(text,new LayoutParams(0,-2,1));
             entry.addView(label(stamp(note.created),Type.CAPTION,MUTED,regular),new LayoutParams(-2,-2));
             entry.setOnClickListener(v->show(note));
-            entry.setBackground(Md.press(activity,0)); if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
-            LayoutParams size=new LayoutParams(-1,dp(46));
-            body.addView(entry,size);
+            entry.setBackground(Md.press(activity,0));
+            LayoutParams size=new LayoutParams(-1,-2);
+            body.addView(entry,size); body.addView(rule(),new LayoutParams(-1,dp(1)));
         }
         ScrollView list=scroll(body); addView(upright?Popup.floating(activity,list,Popup.fab(activity,"ic_add","New note",this::choose),0):list,new LayoutParams(-1,0,1));
     }

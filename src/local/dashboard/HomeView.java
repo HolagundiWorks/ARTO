@@ -30,7 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** ARTO's dashboard: everything that ARLU shows side by side, in cards one under the other. */
+/** ARTO's dashboard, in cards one under the other, or in three columns while the phone stands on a desk. */
 final class HomeView extends ScrollView {
     private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("h:mm",Locale.ENGLISH), HALF=DateTimeFormatter.ofPattern("a",Locale.ENGLISH);
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("EEE, d MMMM yyyy",Locale.ENGLISH), NEXT=DateTimeFormatter.ofPattern("EEE, d MMM · h:mm a",Locale.ENGLISH);
@@ -41,13 +41,15 @@ final class HomeView extends ScrollView {
     private Almanac almanac; private String almanacFor="",told=""; private JSONArray path; private String pathFor=""; private long minute;
 
     /** `plan` opens Schedule, `city` the choice of the place, `changed` runs after the timer was touched. */
-    HomeView(Activity activity,Outside outside,Runnable plan,Runnable tasks,Runnable city) {
-        super(activity); this.activity=activity; this.outside=outside; data=new PersonalData(activity);
-        setVerticalScrollBarEnabled(false); LinearLayout all=column(); all.setPadding(dp(Md.MARGIN),0,dp(Md.MARGIN),dp(Md.below)); addView(all);
+    HomeView(Activity activity,Outside outside,Runnable plan,Runnable tasks,Runnable city) { this(activity,outside,plan,tasks,city,false); }
+    HomeView(Activity activity,Outside outside,Runnable plan,Runnable tasks,Runnable city,boolean desk) {
+        super(activity); this.desk=desk; this.activity=activity; this.outside=outside; data=new PersonalData(activity);
+        setVerticalScrollBarEnabled(false); LinearLayout all=column(); all.setPadding(dp(Md.MARGIN),0,dp(Md.MARGIN),desk?dp(Md.MARGIN):dp(Md.below)); addView(all); LinearLayout middle=all,last=all;
+        if(desk) { setFillViewport(true); LinearLayout whole=all; whole.setOrientation(LinearLayout.HORIZONTAL); all=side(whole,1.25f); middle=side(whole,1); last=side(whole,1); last.setGravity(Gravity.TOP); }
 
-        LinearLayout card=card(all),line=row(); time=label("",40,Md.ON_SURFACE,400); half=label("",Type.TITLE,Md.ON_SURFACE_VARIANT,500); half.setPadding(dp(4),0,0,dp(6)); line.setGravity(Gravity.BOTTOM); line.addView(time); line.addView(half); line.addView(new View(activity),new LinearLayout.LayoutParams(0,1,1));
-        place=label("",Type.TITLE,Md.PRIMARY,500); place.setCompoundDrawablesWithIntrinsicBounds(icon("carbon_location",Md.ICON,Md.PRIMARY),null,null,null); place.setCompoundDrawablePadding(dp(4)); place.setSingleLine(true); place.setEllipsize(TextUtils.TruncateAt.END); place.setMaxWidth(dp(150)); place.setMinHeight(dp(40)); place.setOnClickListener(v->city.run()); line.addView(place); card.addView(line);
-        date=label("",Type.TITLE,Md.ON_SURFACE,500); line=row(); line.addView(date,new LinearLayout.LayoutParams(0,-2,1)); sunTimes=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); line.addView(sunTimes); card.addView(line,above(2));
+        LinearLayout card=card(all),line=row(); time=label("",desk?80:40,Md.ON_SURFACE,400); half=label("",Type.TITLE,Md.ON_SURFACE_VARIANT,500); time.setSingleLine(true); half.setSingleLine(true); half.setPadding(dp(4),0,0,dp(desk?14:6)); line.setGravity(Gravity.BOTTOM); line.addView(time); line.addView(half); line.addView(new View(activity),new LinearLayout.LayoutParams(0,1,1));
+        place=label("",Type.TITLE,Md.PRIMARY,500); place.setCompoundDrawablesWithIntrinsicBounds(icon("carbon_location",Md.ICON,Md.PRIMARY),null,null,null); place.setCompoundDrawablePadding(dp(4)); place.setSingleLine(true); place.setEllipsize(TextUtils.TruncateAt.END); place.setMaxWidth(dp(150)); place.setMinHeight(dp(40)); if(!desk) { place.setOnClickListener(v->city.run()); line.addView(place); } card.addView(line);
+        date=label("",Type.TITLE,Md.ON_SURFACE,500); line=row(); line.addView(date,new LinearLayout.LayoutParams(0,-2,1)); sunTimes=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); line.addView(desk?place:sunTimes); card.addView(line,above(2));
         lunar=row(); lunar.setMinimumHeight(dp(Md.TOUCH)); moon=new ImageView(activity) { @Override protected void onDraw(Canvas canvas) { Path disk=new Path(); disk.addCircle(getWidth()/2f,getHeight()/2f,getWidth()*.485f,Path.Direction.CW); canvas.save(); canvas.clipPath(disk); super.onDraw(canvas); canvas.restore(); } };
         android.graphics.ColorMatrix gray=new android.graphics.ColorMatrix(); gray.setSaturation(0); moon.setColorFilter(new android.graphics.ColorMatrixColorFilter(gray)); LinearLayout.LayoutParams disk=new LinearLayout.LayoutParams(dp(36),dp(36)); disk.setMargins(0,0,dp(12),0); lunar.addView(moon,disk);
         LinearLayout words=column(); tithi=label("",Type.HEADLINE,Md.ON_SURFACE,600); words.addView(tithi); paksha=label("",Type.BODY,Md.ON_SURFACE_VARIANT,400); words.addView(paksha,above(4)); lunar.addView(words,new LinearLayout.LayoutParams(0,-2,1)); until=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); until.setGravity(Gravity.RIGHT); lunar.addView(until);
@@ -55,22 +57,31 @@ final class HomeView extends ScrollView {
 
 
         // The weather at the left and the air at the right, with the sun's hours under them.
-        card=card(all); line=row(); line.setGravity(Gravity.TOP); LinearLayout side=column(); temperature=label("",Type.DISPLAY,Md.ON_SURFACE,600); side.addView(temperature); sky=label("",Type.BODY,Md.ON_SURFACE,400); side.addView(sky,above(4)); range=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); side.addView(range,above(4)); line.addView(side,new LinearLayout.LayoutParams(0,-2,1));
+        card=card(middle); line=row(); line.setGravity(Gravity.TOP); LinearLayout side=column(); temperature=label("",Type.DISPLAY,Md.ON_SURFACE,600); side.addView(temperature); sky=label("",Type.BODY,Md.ON_SURFACE,400); side.addView(sky,above(4)); range=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); side.addView(range,above(4)); line.addView(side,new LinearLayout.LayoutParams(0,-2,1));
         side=column(); aqi=label("",Type.DISPLAY,Md.ON_SURFACE,600); aqi.setGravity(Gravity.RIGHT); side.addView(aqi,above(0)); quality=label("",Type.BODY,Md.ON_SURFACE,400); quality.setGravity(Gravity.RIGHT); side.addView(quality,above(4)); dust=label("",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); dust.setGravity(Gravity.RIGHT); side.addView(dust,above(4)); line.addView(side,new LinearLayout.LayoutParams(0,-2,1)); card.addView(line);
-        line=row(); rise=label("",Type.CAPTION,Md.ON_SURFACE,500); mark(rise,"carbon_sunrise",Md.WARNING); line.addView(rise); set=label("",Type.CAPTION,Md.ON_SURFACE,500); mark(set,"carbon_sunset",Md.CAUTION); LinearLayout.LayoutParams apart=new LinearLayout.LayoutParams(-2,-2); apart.setMargins(dp(16),0,dp(12),0); line.addView(set,apart); damp=label("",Type.CAPTION,Md.PRIMARY,400); damp.setGravity(Gravity.RIGHT); line.addView(damp,new LinearLayout.LayoutParams(0,-2,1)); card.addView(line,above(12));
+        line=row(); rise=label("",Type.CAPTION,Md.ON_SURFACE,500); mark(rise,"carbon_sunrise",Md.WARNING); line.addView(rise); set=label("",Type.CAPTION,Md.ON_SURFACE,500); mark(set,"carbon_sunset",Md.CAUTION); LinearLayout.LayoutParams apart=new LinearLayout.LayoutParams(-2,-2); apart.setMargins(dp(16),0,dp(12),0); line.addView(set,apart); damp=label("",Type.CAPTION,Md.PRIMARY,400); damp.setGravity(Gravity.RIGHT); card.addView(line,above(12)); if(desk) { damp.setGravity(Gravity.LEFT); card.addView(damp,above(8)); } else line.addView(damp,new LinearLayout.LayoutParams(0,-2,1));
 
 
         // The focus timer, and beside it who the architect is; then what is to be done and what comes next.
-        card=card(all); line=row(); line.setGravity(Gravity.TOP); LinearLayout left=column(); left.addView(heading("carbon_timer","Daily focus"),new LinearLayout.LayoutParams(-2,dp(24))); focus=new PomodoroView(activity,()->{}); left.addView(focus,new LinearLayout.LayoutParams(dp(132),dp(132))); line.addView(left); you=column(); LinearLayout.LayoutParams beside=new LinearLayout.LayoutParams(0,-1,1); beside.setMargins(dp(16),0,0,0); line.addView(you,beside); card.addView(line); you();
-        next=card(all); this.plan=plan; this.tasks=tasks;
+        card=card(middle); line=row(); line.setGravity(Gravity.TOP); LinearLayout left=column(); left.addView(heading("carbon_timer","Daily focus"),new LinearLayout.LayoutParams(-2,dp(24))); focus=new PomodoroView(activity,()->{}); left.addView(focus,new LinearLayout.LayoutParams(dp(132),dp(132))); line.addView(left); you=column(); LinearLayout.LayoutParams beside=new LinearLayout.LayoutParams(0,-1,1); beside.setMargins(dp(16),0,0,0); card.addView(line); you();
+        // On the desk the timer has its card to itself; the greeting over it all names the architect.
+        if(!desk) line.addView(you,beside); else { line.setGravity(Gravity.CENTER_HORIZONTAL); left.setGravity(Gravity.CENTER_HORIZONTAL); }
+        next=card(last); this.plan=plan; this.tasks=tasks;
 
         update();
+    }
+
+    private final boolean desk;
+    /** One of the columns, its cards in the middle of its height, with a rule before it unless it is the first. */
+    private LinearLayout side(LinearLayout whole,float share) {
+        if(whole.getChildCount()>0) { LinearLayout.LayoutParams rule=new LinearLayout.LayoutParams(dp(1),-1); rule.setMargins(dp(16),dp(8),dp(16),0); whole.addView(rule(),rule); }
+        LinearLayout side=column(); side.setGravity(Gravity.CENTER_VERTICAL); whole.addView(side,new LinearLayout.LayoutParams(0,-1,share)); return side;
     }
 
     /** The architect and the company; a tap opens the profile. */
     private void you() {
         you.removeAllViews(); String[] all=Profile.card(activity); Runnable open=()->Profile.show(activity,this::you); boolean none=(all[0]+all[1]+all[2]+all[3]).isEmpty(); android.graphics.Bitmap logo=Profile.logo(activity);
-        LinearLayout words=you; you.setBackground(Md.press(activity,0)); you.setOnClickListener(v->open.run()); you.addView(heading("ic_person","Profile"),new LinearLayout.LayoutParams(-2,dp(24))); if(logo!=null) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(72),dp(36)); size.setMargins(0,dp(4),0,dp(8)); you.addView(Profile.picture(activity,logo),size); }
+        LinearLayout words=you; if(!desk) { you.setBackground(Md.press(activity,0)); you.setOnClickListener(v->open.run()); } you.addView(heading("ic_person","Profile"),new LinearLayout.LayoutParams(-2,dp(24))); if(logo!=null) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(72),dp(36)); size.setMargins(0,dp(4),0,dp(8)); you.addView(Profile.picture(activity,logo),size); }
         if(none) words.addView(label("Add your name and company, for here and for your PDFs",Type.BODY,Md.ON_SURFACE_VARIANT,400),above(4));
         for(int i=0;i<4;i++) if(!all[i].isEmpty()) { TextView text=label(all[i],i%2==0?Type.TITLE:Type.BODY,i%2==0?Md.ON_SURFACE:Md.ON_SURFACE_VARIANT,i%2==0?500:400); text.setMaxLines(2); text.setEllipsize(TextUtils.TruncateAt.END); words.addView(text,above(i==2?8:4)); }
         you.setContentDescription(none?"Add your profile":"Profile, "+all[0]+", "+all[2]);
@@ -79,13 +90,15 @@ final class HomeView extends ScrollView {
     /** The next few tasks and appointments, each opening its page. */
     private void next(ZonedDateTime now) {
         java.util.List<String[]> open=new java.util.ArrayList<>(),coming=new java.util.ArrayList<>(); for(PersonalData.Entry task:data.tasks()) if(!data.done(task.id)) open.add(new String[]{task.text,""}); for(PersonalData.Entry one:data.appointments()) if(one.time>=now.toInstant().toEpochMilli()) coming.add(new String[]{one.text,NEXT.format(Instant.ofEpochMilli(one.time).atZone(PersonalData.HOSPET))});
-        StringBuilder of=new StringBuilder(); for(java.util.List<String[]> all:Arrays.asList(open,coming)) { of.append('|').append(all.size()); for(int i=0;i<Math.min(3,all.size());i++) of.append('/').append(all.get(i)[0]).append(all.get(i)[1]); } if(of.toString().equals(listed)) return; listed=of.toString();
-        next.removeAllViews(); list("plan_checklist","Tasks",open,"No open tasks",tasks); View rule=rule(); next.addView(rule,line(8)); list("carbon_calendar","Coming up",coming,"No meetings or site visits",plan);
+        StringBuilder of=new StringBuilder(); for(java.util.List<String[]> all:Arrays.asList(open,coming)) { of.append('|').append(all.size()); for(int i=0;i<Math.min(few(),all.size());i++) of.append('/').append(all.get(i)[0]).append(all.get(i)[1]); } if(of.toString().equals(listed)) return; listed=of.toString();
+        next.removeAllViews(); list("plan_checklist","Tasks",open,tasks); View rule=rule(); next.addView(rule,line(8)); list("carbon_calendar","Coming up",coming,plan);
     }
     private String listed="";
-    private void list(String icon,String name,java.util.List<String[]> all,String none,Runnable open) {
-        LinearLayout part=column(); part.setBackground(Md.press(activity,0)); part.setOnClickListener(v->open.run()); part.addView(heading(icon,name+(all.size()>3?"  "+all.size():"")),new LinearLayout.LayoutParams(-2,dp(28))); if(all.isEmpty()) part.addView(label(none,Type.BODY,Md.ON_SURFACE_VARIANT,400),new LinearLayout.LayoutParams(-1,dp(24)));
-        for(int i=0;i<Math.min(3,all.size());i++) { LinearLayout line=row(); TextView words=label(all.get(i)[0],Type.BODY,Md.ON_SURFACE,400); words.setSingleLine(true); words.setEllipsize(TextUtils.TruncateAt.END); line.addView(words,new LinearLayout.LayoutParams(0,-1,1)); if(!all.get(i)[1].isEmpty()) line.addView(label(all.get(i)[1],Type.CAPTION,Md.ON_SURFACE_VARIANT,400)); part.addView(line,new LinearLayout.LayoutParams(-1,dp(24))); }
+    /** How many of a list show; the desk has room for more. */
+    private int few() { return desk?5:3; }
+    private void list(String icon,String name,java.util.List<String[]> all,Runnable open) {
+        LinearLayout part=column(); part.setBackground(Md.press(activity,0)); part.setOnClickListener(v->open.run()); part.addView(heading(icon,name+(all.size()>few()?"  "+all.size():"")),new LinearLayout.LayoutParams(-2,dp(28)));
+        for(int i=0;i<Math.min(few(),all.size());i++) { LinearLayout line=row(); TextView words=label(all.get(i)[0],Type.BODY,Md.ON_SURFACE,400); words.setSingleLine(true); words.setEllipsize(TextUtils.TruncateAt.END); line.addView(words,new LinearLayout.LayoutParams(0,-1,1)); if(!all.get(i)[1].isEmpty()) line.addView(label(all.get(i)[1],Type.CAPTION,Md.ON_SURFACE_VARIANT,400)); part.addView(line,new LinearLayout.LayoutParams(-1,dp(24))); }
         next.addView(part,above(next.getChildCount()==0?0:4));
     }
 
@@ -137,7 +150,7 @@ final class HomeView extends ScrollView {
 
     /** The same as ARLU gives its page, with the place, and without the Panchanga while that is switched off. */
     JSONObject day(int battery,String charging) throws JSONException {
-        ZonedDateTime now=ZonedDateTime.now(PersonalData.HOSPET); LocalDate today=now.toLocalDate(); int[] solar=Almanac.sun(today); JSONObject day=new JSONObject().put("place",Place.name); double degrees=outside.temperature(),index=outside.aqi();
+        ZonedDateTime now=ZonedDateTime.now(PersonalData.HOSPET); LocalDate today=now.toLocalDate(); int[] solar=Almanac.sun(today); JSONObject day=new JSONObject().put("place",Place.name).put("greeting",Profile.greeting(activity)); double degrees=outside.temperature(),index=outside.aqi();
         if(!Double.isNaN(degrees)) day.put("weather",new JSONObject().put("temperature",Math.round(degrees)+"°C").put("sky",outside.sky()).put("range",outside.range()).put("humidity",outside.humidity()).put("rain",outside.rain()).put("wind",outside.wind()));
         if(!Double.isNaN(index)) day.put("air",new JSONObject().put("aqi",Math.round(index)).put("quality",WeatherWords.air((int)Math.round(index))).put("dust",outside.dust()));
         String of=today+Place.name+Place.latitude;
@@ -169,5 +182,5 @@ final class HomeView extends ScrollView {
     }
     private void mark(TextView text,String name,int color) { text.setCompoundDrawablesWithIntrinsicBounds(icon(name,16,color),null,null,null); text.setCompoundDrawablePadding(dp(4)); }
     private View heading(String icon,String name) { return heading(icon,label(name,Type.TITLE,Md.ON_SURFACE,600)); }
-    private View heading(String icon,TextView text) { text.setCompoundDrawablesWithIntrinsicBounds(icon(icon,Md.ICON,Md.ON_SURFACE_VARIANT),null,null,null); text.setCompoundDrawablePadding(dp(8)); return text; }
+    private View heading(String icon,TextView text) { text.setCompoundDrawablesWithIntrinsicBounds(icon(icon,Md.ICON,Md.PRIMARY),null,null,null); text.setCompoundDrawablePadding(dp(8)); return text; }
 }

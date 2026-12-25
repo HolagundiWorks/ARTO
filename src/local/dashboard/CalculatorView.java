@@ -21,7 +21,7 @@ import android.widget.TextView;
  */
 final class CalculatorView extends LinearLayout {
     /** The result and the input panels are equally tall, so the tape and the keys start level. */
-    private static final int TOP=108;
+    private static final int TOP=88;
     private final int BLACK=Md.SURFACE, WHITE=Md.ON_SURFACE, SECONDARY=Md.ON_SURFACE_VARIANT, MUTED=Md.OUTLINE;
     private final int PANEL=Md.CONTAINER, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.KEY, BORDER=Md.OUTLINE_VARIANT;
     private final int LINK=Md.PRIMARY, OPERATOR_TEXT=Md.ON_SURFACE, UNIT=Md.TERTIARY_CONTAINER, EQUALS=Md.action;
@@ -46,15 +46,15 @@ final class CalculatorView extends LinearLayout {
 
         // Left: the result over the tape. Right: what is being typed over the keys.
         LinearLayout left=column(),right=column();
-        LinearLayout result=column(); result.setPadding(dp(Md.PAD),dp(8),dp(Md.PAD),dp(8));
+        LinearLayout result=column(); LinearLayout first=new LinearLayout(context); first.setGravity(Gravity.CENTER_VERTICAL);
         kind=label("",Type.CAPTION,MUTED,semibold);
-        result.addView(kind,new LayoutParams(-1,dp(20)));
+        first.addView(kind,new LayoutParams(-2,-1));
         metricResult=label("",Type.HEADLINE,WHITE,Md.font(600,Type.HEADLINE)); imperialResult=label("",Type.HEADLINE,WHITE,Md.font(600,Type.HEADLINE));
         for(TextView line:new TextView[]{metricResult,imperialResult}) {
             line.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); fit(line,(int)Type.HEADLINE);
             line.setOnClickListener(v->copy(line));
         }
-        result.addView(metricResult,new LayoutParams(-1,0,1));
+        first.addView(metricResult,new LayoutParams(0,-1,1)); result.addView(first,new LayoutParams(-1,0,1));
         result.addView(rule(),new LayoutParams(-1,dp(1)));
         result.addView(imperialResult,new LayoutParams(-1,0,1));
         left.addView(result,new LayoutParams(-1,dp(TOP)));
@@ -80,8 +80,8 @@ final class CalculatorView extends LinearLayout {
         // Keys stand 2dp inside their frames; the cards line up with what is seen of them.
         if(upright) {
             // What is typed stands under its result, as on paper, and the tape has the room that is left over the keys.
-            setOrientation(VERTICAL); LinearLayout input=column(); entry=right("",Type.DISPLAY,WHITE,mono); entry.setMaxLines(2); shrink(entry,(int)Type.DISPLAY); input.setPadding(dp(Md.PAD),dp(4),dp(Md.PAD),dp(4)); input.addView(rule(),new LayoutParams(-1,dp(1))); input.addView(entry,new LayoutParams(-1,0,1)); input.addView(rule(),new LayoutParams(-1,dp(1)));
-            LayoutParams inputSize=new LayoutParams(-1,dp(64)); inputSize.setMargins(0,dp(Md.GAP),0,0); left.addView(input,1,inputSize); LayoutParams top=new LayoutParams(-1,0,1); top.setMargins(0,0,dp(2),dp(Md.GAP-2)); addView(left,top);
+            setOrientation(VERTICAL); LinearLayout input=column(); entry=right("",Type.DISPLAY,WHITE,mono); entry.setMaxLines(2); shrink(entry,(int)Type.DISPLAY); input.addView(rule(),new LayoutParams(-1,dp(1))); input.addView(entry,new LayoutParams(-1,0,1)); input.addView(rule(),new LayoutParams(-1,dp(1)));
+            LayoutParams inputSize=new LayoutParams(-1,dp(60)); left.addView(input,1,inputSize); LayoutParams top=new LayoutParams(-1,0,1); top.setMargins(0,0,dp(2),dp(Md.GAP-2)); addView(left,top);
             LinearLayout keys=column(); for(String[] four:new String[][]{{"(",")","ft","in"},{"C","⌫","÷","×"},{"7","8","9","−"},{"4","5","6","+"}}) { LinearLayout line=new LinearLayout(context); for(String name:four) line.addView(Md.framed(key(name)),new LayoutParams(0,-1,1)); keys.addView(line,new LayoutParams(-1,0,1)); }
             LinearLayout last=new LinearLayout(context),digits=column(); for(String[] three:new String[][]{{"1","2","3"},{"0","."}}) { LinearLayout line=new LinearLayout(context); for(String name:three) line.addView(Md.framed(key(name)),new LayoutParams(0,-1,name.equals("0")?2:1)); digits.addView(line,new LayoutParams(-1,0,1)); }
             last.addView(digits,new LayoutParams(0,-1,3)); last.addView(Md.framed(key("=")),new LayoutParams(0,-1,1)); keys.addView(last,new LayoutParams(-1,0,2)); addView(keys,new LayoutParams(-1,Math.min(dp(328),getResources().getDisplayMetrics().heightPixels*46/100))); show(); return;
