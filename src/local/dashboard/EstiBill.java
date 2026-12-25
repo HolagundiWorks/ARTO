@@ -50,6 +50,11 @@ final class EstiBill {
     /** As many digits as Esti keeps. */
     private static String plain(BigDecimal value) { BigDecimal cut=value.setScale(Math.min(Math.max(value.scale(),0),12),RoundingMode.HALF_UP); return cut.signum()==0?"0":cut.stripTrailingZeros().toPlainString(); }
 
+    /** Of a value here and the one in the office: the office's, unless it is only what this phone told it before. */
+    static String merged(String here,String there,java.util.List<String> told) { return told.contains(there)?here:there; }
+    /** The same for words that may be written here too: nothing in the office does not take away what was written here since. */
+    static String written(String here,String there,java.util.List<String> told) { return there.isEmpty() && !told.contains(here)?here:merged(here,there,told); }
+
     /** An amount as Esti works it out: the quantity here at the agreed rate, to the paisa. */
     static BigDecimal amount(BigDecimal quantity,String rate) { return rate.isEmpty()?BigDecimal.ZERO:quantity.multiply(new BigDecimal(rate)).setScale(2,RoundingMode.HALF_UP); }
 }

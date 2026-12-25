@@ -62,7 +62,7 @@ public final class ArtoActivity extends AppCompatActivity implements Host, Measu
     };
 
     @Override protected void onCreate(Bundle state) {
-        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); edges(); City.chosen(this).use();
+        Look.before(); super.onCreate(state); Md.init(this); Look.apply(this); edges(); City.chosen(this).use();
         outside=new Outside(this,()->{ if(home!=null) home.refresh(); Widgets.update(this); });
         home=new HomeView(this,outside,()->show(SCHEDULE),()->show(TASKS),()->City.pick(this,this::moved)); projects=new DirectoryView(this); projects.changed=this::top; projects.laws=(project,one)->{ bylo.project(project,one); show(BYELAWS); }; projects.sites=(project,file,begin)->{ show(SITE); if(file!=null) site.open(project,file); else if(begin) site.begin(project); else site.project(project); }; tasks=new TasksView(this); schedule=new ScheduleView(this,()->calendar.launch(CalendarSync.ASK)); sun=new SunWindView(this,outside); calculator=new CalculatorView(this); bylo=new ByloView(this,open->top(),keys->{ }); notes=new NotesView(this); site=new SiteView(this,()->pick(ratePicker));
         reports=new ReportView(this); reports.camera=this::photograph; reports.pictures=()->{ try { photoPicker.launch(new String[]{"image/*"}); } catch(ActivityNotFoundException missing) { reports.say("This phone has no file picker"); } }; reports.leave=()->show(PROJECTS); projects.reports=(project,kind,one,begin)->{ reports.open(project,kind,one,begin); show(REPORT); }; schedule.minutes=this::minutes;
@@ -77,8 +77,6 @@ public final class ArtoActivity extends AppCompatActivity implements Host, Measu
         // Not again when Android brings the screen back.
         if(state==null) opened(getIntent());
     }
-    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
-    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); Look.follow(this); }
     @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putInt("page",page); state.putString("typed",calculator.typed()); state.putString("project",bylo.place()); state.putString("report",reports.place()); state.putString("record",records.place()); state.putString("photo",reports.pending()); }
     private Voice voice() { return voice; }
     private ScheduleView schedule() { return schedule; }

@@ -104,9 +104,9 @@ public abstract class Widgets extends AppWidgetProvider {
     private static int id(Context context,String name) { return resource(context,name,"id"); }
     private static RemoteViews views(Context context,String layout) { return new RemoteViews(context.getPackageName(),resource(context,layout,"layout")); }
 
-    /** From 0, cold, to 4, an alert. The home screen has the phone's theme, whichever ARTO itself is set to. */
+    /** From 0, cold, to 4, an alert. Light, as ARTO is, whatever the phone is set to. */
     private static void color(RemoteViews in,int view,int grade) {
-        int light=grade(Tokens.LIGHT,grade),dark=grade(Tokens.DARK,grade); if(Build.VERSION.SDK_INT>=31) in.setColorInt(view,"setTextColor",light,dark); else in.setTextColor(view,Look.dark(android.content.res.Resources.getSystem().getConfiguration())?dark:light);
+        in.setTextColor(view,grade(Tokens.LIGHT,grade));
     }
     private static int grade(Tokens of,int grade) { return new int[]{of.link,of.successText,of.warningText,of.cautionText,of.error}[grade]; }
 

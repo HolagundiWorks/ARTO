@@ -123,7 +123,7 @@ final class SiteView extends LinearLayout {
     static String title(SiteFile sheet) { return sheet.work()+(sheet.name.isEmpty()?"":" · "+sheet.name); }
     /** The office has an agreement with each contractor; the project is known. */
     private static String called(SiteFile list) { return Esti.of(list)?list.get("contractor"):list.work(); }
-    private static String contract(SiteFile file) { return Esti.of(file)?"Esti agreement "+file.get("version"):("Contract "+file.get("number")).trim()+" v"+file.get("version"); }
+    private static String contract(SiteFile file) { return Esti.of(file)?"Office agreement "+file.get("version"):("Contract "+file.get("number")).trim()+" v"+file.get("version"); }
     private static String count(int count,String one) { return count+" "+one+(count==1?"":"s"); }
 
     /** Asks which rate list, if there are several, and then for the project code. */

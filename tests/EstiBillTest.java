@@ -24,6 +24,10 @@ public final class EstiBillTest {
         same("amount",EstiBill.amount(new BigDecimal("12.35"),"100.50"),new BigDecimal("1241.18")); same("no rate",EstiBill.amount(BigDecimal.TEN,""),BigDecimal.ZERO);
         for(String[] one:new String[][]{{"m³","cu m"},{"CUM","cu m"},{"ft²","sq ft"},{"sqft","sq ft"},{"each","Nos"},{"m","Rm"},{"t","MT"},{"kg","kg"}}) { same(one[0],EstiBill.unit(one[0]),one[1]); same("known "+one[1],Units.of(one[1]).name,one[1]); }
         same("in the office",EstiBill.unit("100 kg")==null,true); same("key",EstiBill.key("a").length(),24); if(EstiBill.key("ab","c").equals(EstiBill.key("a","bc"))) throw new AssertionError("parts run together");
+        // One side changed it, or the other, or both; then what was sent without an answer, and what was never sent.
+        same("closed here, only a reply there",EstiBill.merged("Closed","Open",Arrays.asList("Open")),"Closed"); same("closed there",EstiBill.merged("Open","Closed",Arrays.asList("Open")),"Closed"); same("both moved it",EstiBill.merged("Doing","Done",Arrays.asList("To do")),"Done");
+        same("reopened after a lost answer",EstiBill.merged("Open","Closed",Arrays.asList("Open","Closed")),"Open"); same("not known before",EstiBill.merged("Open","Closed",Arrays.asList()),"Closed");
+        same("reply taken back",EstiBill.written("Monday","",Arrays.asList("Monday")),""); same("written here since",EstiBill.written("Use M25","",Arrays.asList("")),"Use M25"); same("written here over one taken back",EstiBill.written("Use M25","",Arrays.asList("Monday")),"Use M25"); same("new reply",EstiBill.written("","Monday",Arrays.asList("")),"Monday"); same("no reply known",EstiBill.written("Use M25","",Arrays.asList()),"Use M25");
         System.out.println("Bills for Esti: all well");
     }
 }

@@ -131,8 +131,8 @@ final class Esti {
                 if(link==null) link=new EstiLink(data.getString("host",""),data.getInt("port",EstiLink.PORT),data.getString("fingerprint",""));
                 JSONObject got=exchange(context,data.getLong("since",0),new JSONArray());
                 if(System.currentTimeMillis()-read>PROJECTS) { JSONArray projects=new JSONArray(new String(send(context,"site-projects",null),StandardCharsets.UTF_8)); front(()->{ data.edit().putString("projects",projects.toString()).apply(); lists(context); return null; }); read=System.currentTimeMillis(); }
-                JSONArray mine=front(()->{ if(!quiet.getAsBoolean()) return null; changed[0]=take(context,got); if(changed[0]>0) fresh.run(); return gather(context); });
-                if(mine!=null) { if(mine.length()>0) { JSONObject back=exchange(context,got.getLong("Since"),mine); front(()->{ sent(context,mine); int more=take(context,back); changed[0]+=more; if(more>0) fresh.run(); return null; }); } data.edit().putLong("synced",System.currentTimeMillis()).remove("wrong").apply(); }
+                JSONArray mine=front(()->{ if(!quiet.getAsBoolean()) return null; changed[0]=take(context,got); if(changed[0]>0) fresh.run(); return trying(context,gather(context)); });
+                if(mine!=null) { if(mine.length()>0) { JSONObject back=exchange(context,got.getLong("Since"),mine); front(()->{ int more=take(context,back); sent(context,mine,back); changed[0]+=more; if(more>0) fresh.run(); return null; }); } data.edit().putLong("synced",System.currentTimeMillis()).remove("wrong").apply(); }
             } catch(EstiLink.Refused no) { wrong=no.getMessage(); link=null; }
             catch(IOException | JSONException | RuntimeException error) { Log.w(App.NAME,"Could not sync with Esti",error); wrong="The sync with the office did not finish"; link=null; }
             catch(InterruptedException stopped) { wrong="Stopped"; }
@@ -172,11 +172,19 @@ final class Esti {
     }
     private static void put(Map<String,JSONObject> all,String id,String project,String kind,JSONObject content) throws JSONException { all.put(id,new JSONObject().put("Id",id).put("Project",project).put("Kind",kind).put("By","").put("Deleted",false).put("Locked",false).put("Payload",content.toString())); }
 
-    private static void sent(Context context,JSONArray mine) throws JSONException {
-        SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit();
-        for(JSONObject one:list(mine)) { String id=one.getString("Id"); if(one.getBoolean("Deleted")) { edit.remove(ONE+id); continue; } edit.putString(ONE+id,known(data,id).put("project",one.getString("Project")).put("kind",one.getString("Kind")).put("payload",one.getString("Payload")).put("sent",EstiBill.key(one.getString("Payload"))).toString());
-            if(one.getString("Kind").equals(BILL)) { JSONObject bill=out(context,id.substring(OUT.length())); if(bill!=null) edit.putString(id,bill.put("status","Sent to the office").toString()); } }
+    /** Kept until the office answers. If its answer is lost on the way, what it has is still known to be from here. */
+    private static JSONArray trying(Context context,JSONArray mine) throws JSONException {
+        SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); for(JSONObject one:list(mine)) if(!one.getBoolean("Deleted")) edit.putString(ONE+one.getString("Id"),known(data,one.getString("Id")).put("trying",one.getString("Payload")).toString()); edit.apply(); return mine;
+    }
+    /** The office has these now, but for those it answered with a later change of its own: they go again. */
+    private static void sent(Context context,JSONArray mine,JSONObject back) throws JSONException {
+        SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); Map<String,String> stands=new LinkedHashMap<>(); for(JSONObject one:list(back.getJSONArray("Records"))) stands.put(one.getString("Id"),one.getString("Payload"));
+        for(JSONObject one:list(mine)) { String id=one.getString("Id"),payload=one.getString("Payload"); if(one.getBoolean("Deleted")) edit.remove(ONE+id); else if(stands.getOrDefault(id,payload).equals(payload)) sent(context,edit,id,known(data,id).put("project",one.getString("Project")).put("kind",one.getString("Kind")),payload); }
         edit.apply();
+    }
+    private static void sent(Context context,SharedPreferences.Editor edit,String id,JSONObject known,String payload) throws JSONException {
+        known.remove("trying"); edit.putString(ONE+id,known.put("payload",payload).put("sent",EstiBill.key(payload)).toString());
+        if(known.getString("kind").equals(BILL)) { JSONObject bill=out(context,id.substring(OUT.length())); if(bill!=null) edit.putString(id,bill.put("status","Sent to the office").toString()); }
     }
 
     /** Takes in what the office changed, and says how much that was. */
@@ -184,21 +192,26 @@ final class Esti {
         SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); int count=0; Map<String,String> here=new LinkedHashMap<>(); for(Directory.Entry one:new Directory(context).all(Directory.Kind.PROJECT)) if(!one.get(FACT).isEmpty()) here.put(one.get(FACT),one.id);
         for(JSONObject one:list(got.getJSONArray("Records"))) {
             String id=one.getString("Id"),payload=one.getString("Payload"),project=here.get(one.getString("Project")); if(project==null || one.optBoolean("Deleted")) continue; JSONObject before=known(data,id); boolean lock=one.optBoolean("Locked"); if(one.getLong("Revision")<=before.optLong("rev") && before.has("rev")) continue;
-            if(!EstiBill.key(payload).equals(before.optString("sent")) || lock!=before.optBoolean("locked")) { JSONObject content=new JSONObject(payload); if(answer(context,project,id,one.getString("Kind"),text(content,"Status"),text(content,"Reply"),lock)) count++; }
-            edit.putString(ONE+id,before.put("rev",one.getLong("Revision")).put("locked",lock).put("project",one.getString("Project")).put("kind",one.getString("Kind")).toString());
+            boolean same=lock==before.optBoolean("locked"),mine=same && payload.equals(before.optString("trying")); JSONObject now=before.put("rev",one.getLong("Revision")).put("locked",lock).put("project",one.getString("Project")).put("kind",one.getString("Kind"));
+            if(mine) { sent(context,edit,id,now,payload); if(now.getString("kind").equals(BILL)) count++; continue; }
+            if(!same || !EstiBill.key(payload).equals(before.optString("sent"))) { JSONObject content=new JSONObject(payload); if(answer(context,project,id,one.getString("Kind"),text(content,"Status"),text(content,"Reply"),lock,told(before,"Status"),told(before,"Reply"))) count++; now.put("payload",payload); }
+            now.remove("trying"); edit.putString(ONE+id,now.toString());
         }
         edit.putLong("since",got.getLong("Since")).apply(); return count;
     }
+    /** What the office was known to have in this field, and what was sent since without an answer. Only something else is a change made there. */
+    private static List<String> told(JSONObject before,String field) throws JSONException { List<String> all=new ArrayList<>(); for(String one:new String[]{"payload","trying"}) if(before.has(one)) all.add(text(new JSONObject(before.getString(one)),field)); return all; }
     /** What the office made of one record. False if nothing changes here. */
-    private static boolean answer(Context context,String project,String id,String kind,String status,String reply,boolean lock) throws JSONException {
+    private static boolean answer(Context context,String project,String id,String kind,String status,String reply,boolean lock,List<String> statuses,List<String> replies) throws JSONException {
         if(kind.equals(BILL)) { JSONObject bill=out(context,id.replaceFirst("^"+OUT,"")); if(bill==null) return false; store(context).edit().putString(id,bill.put("status",status).put("reply",reply).put("locked",lock).toString()).apply(); return true; }
         if(kind.equals(SNAG)) {
-            ReportStore reports=new ReportStore(context); Report list=reports.snags(project); Report.Item snag=list.find(id); if(snag==null) return false; boolean closed=status.equals("Closed"); if(closed==(snag.closed!=0) && reply.equals(snag.office)) return false;
+            ReportStore reports=new ReportStore(context); Report list=reports.snags(project); Report.Item snag=list.find(id); if(snag==null) return false; boolean closed=EstiBill.merged(snag.closed==0?"Open":"Closed",status,statuses).equals("Closed"); reply=EstiBill.merged(snag.office,reply,replies); if(closed==(snag.closed!=0) && reply.equals(snag.office)) return false;
             if(closed!=(snag.closed!=0)) { snag.closed=closed?System.currentTimeMillis():0; if(!snag.task.isEmpty()) new PersonalData(context).done(snag.task,closed); } snag.office=reply; reports.save(list); return true;
         }
-        for(Report.Kind one:Report.Kind.values()) if(one.name().equals(kind)) { ReportStore reports=new ReportStore(context); Report report=reports.find(id); if(report==null || report.get("office").equals(reply)) return false; report.set("office",reply); reports.save(report); return true; }
+        for(Report.Kind one:Report.Kind.values()) if(one.name().equals(kind)) { ReportStore reports=new ReportStore(context); Report report=reports.find(id); if(report==null) return false; reply=EstiBill.merged(report.get("office"),reply,replies); if(report.get("office").equals(reply)) return false; report.set("office",reply); reports.save(report); return true; }
         RecordStore records=new RecordStore(context); Record record=records.find(id); if(record==null) return false; boolean changed=false; String field=record.kind.field("answer")!=null?"answer":"office";
-        if(!record.get(field).equals(reply) && !reply.isEmpty()) { record.set(field,reply); changed=true; } if(!status.equals(record.status) && record.kind.next(record.status).contains(status)) { record.step(status,System.currentTimeMillis(),LocalDate.now(PersonalData.HOSPET)); changed=true; }
+        reply=EstiBill.written(record.get(field),reply,replies); status=EstiBill.merged(record.status,status,statuses);
+        if(!record.get(field).equals(reply)) { record.set(field,reply); changed=true; } if(!status.equals(record.status) && record.kind.next(record.status).contains(status)) { record.step(status,System.currentTimeMillis(),LocalDate.now(PersonalData.HOSPET)); changed=true; }
         if(changed) records.save(record); return changed;
     }
 

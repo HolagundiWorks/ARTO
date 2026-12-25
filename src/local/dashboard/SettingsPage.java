@@ -30,7 +30,6 @@ final class SettingsPage {
     private void fill() {
         body.removeAllViews();
         LinearLayout card=card("You",""); way(card,"Architect and company",Profile.about(activity),()->Profile.show(activity,()->{ fill(); activity.moved(); }));
-        LinearLayout look=card("Appearance",""); choice(look,"Theme",Look.NAMES,Look.chosen(activity),at->{ page.dismiss(); Look.choose(activity,at); });
         card=card("City","The weather, air, sun path and Panchanga are for this place.");
         MaterialButton change=button("Change",()->City.pick(activity,()->{ activity.moved(); fill(); })); City city=City.chosen(activity); line(card,city.name,city.state,change);
 
@@ -42,7 +41,7 @@ final class SettingsPage {
 
         card=card("Daily focus",""); toggle(card,"Chime when a timer ends","",DashboardSettings.CHIME,true);
 
-        card=card("ARTO",""); way(card,"Widgets","For the phone’s home screen",()->Widgets.show(activity)); way(card,"Backup","Daily on this phone, and in Google Drive",activity::showBackup); way(card,"Esti at the office",Esti.about(activity),()->EstiPage.show(activity,this::fill)); way(card,"Use on PC","In its browser, over your Wi-Fi",()->PcLink.show(activity)); way(card,"About ARTO",Maker.line(activity),activity::showAbout);
+        card=card("ARTO",""); way(card,"Widgets","For the phone’s home screen",()->Widgets.show(activity)); way(card,"Backup","Daily on this phone, and in Google Drive",activity::showBackup); way(card,"ARTO at the office",Esti.about(activity),()->EstiPage.show(activity,this::fill)); way(card,"Use on PC","In its browser, over your Wi-Fi",()->PcLink.show(activity)); way(card,"About ARTO",Maker.line(activity),activity::showAbout);
     }
     private void put(String key,boolean on) { data.edit().putBoolean(key,on).apply(); activity.moved(); int at=scroll.getScrollY(); fill(); scroll.post(()->scroll.scrollTo(0,at)); }
 

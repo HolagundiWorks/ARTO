@@ -21,7 +21,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * One request to Esti Admin over the office network, inside TLS. The server is known by the fingerprint of its certificate,
+ * One request to ARTO Admin over the office network, inside TLS. The server is known by the fingerprint of its certificate,
  * which the user has compared once; nothing is sent to a server with any other.
  */
 final class EstiLink {
@@ -65,9 +65,9 @@ final class EstiLink {
             SSLContext context=SSLContext.getInstance("TLS"); context.init(null,new TrustManager[]{trust},null); plain.connect(new InetSocketAddress(host,port),6000); plain.setSoTimeout(30000);
             SSLSocket socket=(SSLSocket)context.getSocketFactory().createSocket(plain,host,port,true); socket.startHandshake(); return socket;
         } catch(GeneralSecurityException odd) { plain.close(); throw new IOException(odd); }
-        catch(IOException error) { plain.close(); if(other[0]) throw new Refused("This is not the office server you confirmed. Compare its fingerprint again in Esti Admin."); if(error instanceof SSLException) throw error; throw new Refused("No answer from the office. Esti Admin must be open with Network sharing on, and the phone on the office Wi-Fi."); }
+        catch(IOException error) { plain.close(); if(other[0]) throw new Refused("This is not the office server you confirmed. Compare its fingerprint again in ARTO Admin."); if(error instanceof SSLException) throw error; throw new Refused("No answer from the office. ARTO Admin must be open with Network sharing on, and the phone on the office Wi-Fi."); }
     }
-    /** As Esti Admin shows it: groups of four. */
+    /** As ARTO Admin shows it: groups of four. */
     static String print(X509Certificate certificate) throws CertificateException {
         try { byte[] sum=MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()); StringBuilder all=new StringBuilder(); for(int i=0;i<sum.length;i++) { if(i>0 && i%2==0) all.append(' '); all.append(String.format("%02X",sum[i])); } return all.toString(); }
         catch(java.security.NoSuchAlgorithmException impossible) { throw new CertificateException(impossible); }

@@ -42,14 +42,14 @@ The calculation is checked against NASA/JPL Horizons for 2026 and 2027: tithis c
 
 **Use on a PC**, in the settings, serves ARTO to a browser on the same Wi-Fi, at the address and with the six-digit code the phone shows. Nothing is installed on the PC. The page is one file, `assets/web.html`, written to the [Carbon Design System](https://carbondesignsystem.com/) by hand so that it needs no internet. It switches itself off after two hours without use.
 
-## Esti at the office
+## ARTO at the office
 
-ARTO can work with [Esti](https://github.com/HolagundiWorks/Esti-Desktop), the desktop program for estimates and final bills. Under **Settings, Esti at the office**, enter the address that Esti Admin shows under Network sharing, compare the fingerprint, sign in as a company user and choose the projects to join.
+The phone app can work with [ARTO on the desktop](https://github.com/HolagundiWorks/Esti-Desktop), the program for estimates and final bills. Under **Settings, ARTO at the office**, enter the address that ARTO Admin shows under Network sharing, compare the fingerprint, sign in as a company user and choose the projects to join.
 
 - **To the office:** tasks, drawings, snags, site visits, minutes, the daily log, queries and running bills measured against the contractor's agreement.
 - **From the office:** the agreed items and rates, quantities billed before, replies and statuses, and the state and amount of each running bill.
 
-It syncs every minute while ARTO is open on Wi-Fi; away from the office, changes wait on the phone. The connection is TLS, tied to the fingerprint you confirmed. Fees, contacts and photos are not sent. Esti prices and certifies the bill; the amount on the phone is a guide.
+It syncs every minute while ARTO is open on Wi-Fi; away from the office, changes wait on the phone. The connection is TLS, tied to the fingerprint you confirmed. Fees, contacts and photos are not sent. The office prices and certifies the bill; the amount on the phone is a guide.
 
 ## Security
 
@@ -87,7 +87,7 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 ## Design
 
-The screens are Material 3 in the colours of the Carbon Design System, in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
+The screens are Material 3 in the colours of the Carbon Design System, in one light theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
 
 ## Licence
 
@@ -102,7 +102,7 @@ Developed by Holagundi Works, [office@hcworks.in](mailto:office@hcworks.in). Sou
 - [Open-Meteo](https://open-meteo.com/) supplies weather, modelled air quality and the city search (CC BY 4.0). The places are from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - [NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/) supplies the Moon's pictures and data, and [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) the positions the Panchānga is tested against.
 - [Vosk](https://github.com/alphacep/vosk-api) and its Indian English model (Apache 2.0) and [JNA](https://github.com/java-native-access/jna) (Apache 2.0 or LGPL 2.1) turn speech into words.
-- [Noto Sans](assets/NotoSans-LICENSE.txt), [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
+- [Noto Sans](assets/NotoSans-LICENSE.txt), SIL Open Font License
 - [Material Symbols](assets/MaterialSymbols-LICENSE.md) and [Carbon icons](assets/Carbon-Icons-LICENSE.txt), Apache 2.0
 - The libraries in `libs.txt`, mostly Apache 2.0
 

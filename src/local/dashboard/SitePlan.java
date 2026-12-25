@@ -31,7 +31,7 @@ final class SitePlan extends View {
     @Override protected void onDraw(Canvas canvas) {
         if(answer==null || answer.site==null) return;
         float sp=getResources().getDisplayMetrics().scaledDensity,dp=getResources().getDisplayMetrics().density;
-        draw(canvas,new RectF(0,0,getWidth(),getHeight()),answer,dp,12*sp,Md.dark?Tokens.DARK:Tokens.LIGHT);
+        draw(canvas,new RectF(0,0,getWidth(),getHeight()),answer,dp,12*sp,Tokens.LIGHT);
     }
 
     /** Into `room`, with `line` as the thinnest line and words of this size. */

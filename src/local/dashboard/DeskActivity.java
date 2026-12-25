@@ -37,7 +37,7 @@ public final class DeskActivity extends AppCompatActivity {
     };
 
     @Override protected void onCreate(Bundle state) {
-        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); City.chosen(this).use(); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Look.before(); super.onCreate(state); Md.init(this); Look.apply(this); City.chosen(this).use(); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if(Build.VERSION.SDK_INT>=28) { WindowManager.LayoutParams window=getWindow().getAttributes(); window.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; getWindow().setAttributes(window); }
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false); getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);
         outside=new Outside(this,()->{ if(home!=null) home.refresh(); }); home=new HomeView(this,outside,()->leave(false),()->leave(true),()->{ },true);
@@ -55,9 +55,8 @@ public final class DeskActivity extends AppCompatActivity {
     private void leave(boolean tasks) { setResult(RESULT_OK,new Intent().putExtra(TASKS,tasks)); finish(); }
     private void backUp() { lastBackup=System.currentTimeMillis(); DailyBackup.run(this); }
 
-    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
     @Override public void onWindowFocusChanged(boolean has) {
-        super.onWindowFocusChanged(has); Look.follow(this); if(!has) return; androidx.core.view.WindowInsetsControllerCompat bars=new androidx.core.view.WindowInsetsControllerCompat(getWindow(),screen); bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        super.onWindowFocusChanged(has); if(!has) return; androidx.core.view.WindowInsetsControllerCompat bars=new androidx.core.view.WindowInsetsControllerCompat(getWindow(),screen); bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
     }
     @Override protected void onStart() { super.onStart(); registerReceiver(power,new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); PomodoroTimer.restore(this); lastBackup=System.currentTimeMillis(); home.refresh(); handler.post(tick); }
     @Override protected void onStop() { handler.removeCallbacks(tick); unregisterReceiver(power); super.onStop(); }
