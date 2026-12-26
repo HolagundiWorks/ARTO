@@ -49,7 +49,7 @@ The phone app can work with [ARTO on the desktop](https://github.com/HolagundiWo
 - **To the office:** tasks, drawings, snags, site visits, minutes, the daily log, queries and running bills measured against the contractor's agreement.
 - **From the office:** the agreed items and rates, quantities billed before, replies and statuses, and the state and amount of each running bill.
 
-It syncs every minute while ARTO is open on Wi-Fi; away from the office, changes wait on the phone. The connection is TLS, tied to the fingerprint you confirmed. Fees, contacts and photos are not sent. The office prices and certifies the bill; the amount on the phone is a guide.
+It syncs every minute while ARTO is open on Wi-Fi; away from the office, changes wait on the phone. If both sides change the same status or reply, the office's stands. The connection is TLS, tied to the fingerprint you confirmed. Fees, contacts and photos are not sent. The office prices and certifies the bill; the amount on the phone is a guide.
 
 ## Security
 

@@ -28,6 +28,8 @@ public final class EstiBillTest {
         same("closed here, only a reply there",EstiBill.merged("Closed","Open",Arrays.asList("Open")),"Closed"); same("closed there",EstiBill.merged("Open","Closed",Arrays.asList("Open")),"Closed"); same("both moved it",EstiBill.merged("Doing","Done",Arrays.asList("To do")),"Done");
         same("reopened after a lost answer",EstiBill.merged("Open","Closed",Arrays.asList("Open","Closed")),"Open"); same("not known before",EstiBill.merged("Open","Closed",Arrays.asList()),"Closed");
         same("reply taken back",EstiBill.written("Monday","",Arrays.asList("Monday")),""); same("written here since",EstiBill.written("Use M25","",Arrays.asList("")),"Use M25"); same("written here over one taken back",EstiBill.written("Use M25","",Arrays.asList("Monday")),"Use M25"); same("new reply",EstiBill.written("","Monday",Arrays.asList("")),"Monday"); same("no reply known",EstiBill.written("Use M25","",Arrays.asList()),"Use M25");
+        // What the office refused goes again.
+        same("taken",EstiBill.again(false,"a",false,"a"),false); same("the office changed it meanwhile",EstiBill.again(false,"a",false,"b"),true); same("deleted there",EstiBill.again(false,"a",true,"a"),true); same("deletion taken",EstiBill.again(true,"a",true,"a"),false); same("answered while deleted here",EstiBill.again(true,"a",false,"b"),true); same("deletion refused",EstiBill.again(true,"a",false,"a"),true);
         System.out.println("Bills for Esti: all well");
     }
 }

@@ -55,6 +55,9 @@ final class EstiBill {
     /** The same for words that may be written here too: nothing in the office does not take away what was written here since. */
     static String written(String here,String there,java.util.List<String> told) { return there.isEmpty() && !told.contains(here)?here:merged(here,there,told); }
 
+    /** Whether what was sent goes again, because the office answered with something else: its own version, or one not deleted. */
+    static boolean again(boolean deleted,String sent,boolean thereDeleted,String there) { return deleted!=thereDeleted || !deleted && !there.equals(sent); }
+
     /** An amount as Esti works it out: the quantity here at the agreed rate, to the paisa. */
     static BigDecimal amount(BigDecimal quantity,String rate) { return rate.isEmpty()?BigDecimal.ZERO:quantity.multiply(new BigDecimal(rate)).setScale(2,RoundingMode.HALF_UP); }
 }

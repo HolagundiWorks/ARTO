@@ -176,10 +176,10 @@ final class Esti {
     private static JSONArray trying(Context context,JSONArray mine) throws JSONException {
         SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); for(JSONObject one:list(mine)) if(!one.getBoolean("Deleted")) edit.putString(ONE+one.getString("Id"),known(data,one.getString("Id")).put("trying",one.getString("Payload")).toString()); edit.apply(); return mine;
     }
-    /** The office has these now, but for those it answered with a later change of its own: they go again. */
+    /** The office has these now, but for those it answered with a change they had not seen: they go again, deletions too. */
     private static void sent(Context context,JSONArray mine,JSONObject back) throws JSONException {
-        SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); Map<String,String> stands=new LinkedHashMap<>(); for(JSONObject one:list(back.getJSONArray("Records"))) stands.put(one.getString("Id"),one.getString("Payload"));
-        for(JSONObject one:list(mine)) { String id=one.getString("Id"),payload=one.getString("Payload"); if(one.getBoolean("Deleted")) edit.remove(ONE+id); else if(stands.getOrDefault(id,payload).equals(payload)) sent(context,edit,id,known(data,id).put("project",one.getString("Project")).put("kind",one.getString("Kind")),payload); }
+        SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); Map<String,JSONObject> stands=new LinkedHashMap<>(); for(JSONObject one:list(back.getJSONArray("Records"))) stands.put(one.getString("Id"),one);
+        for(JSONObject one:list(mine)) { String id=one.getString("Id"),payload=one.getString("Payload"); boolean gone=one.getBoolean("Deleted"); JSONObject there=stands.get(id); if(there!=null && EstiBill.again(gone,payload,there.optBoolean("Deleted"),there.getString("Payload"))) continue; if(gone) edit.remove(ONE+id); else sent(context,edit,id,known(data,id).put("project",one.getString("Project")).put("kind",one.getString("Kind")),payload); }
         edit.apply();
     }
     private static void sent(Context context,SharedPreferences.Editor edit,String id,JSONObject known,String payload) throws JSONException {
@@ -191,7 +191,9 @@ final class Esti {
     private static int take(Context context,JSONObject got) throws JSONException {
         SharedPreferences data=store(context); SharedPreferences.Editor edit=data.edit(); int count=0; Map<String,String> here=new LinkedHashMap<>(); for(Directory.Entry one:new Directory(context).all(Directory.Kind.PROJECT)) if(!one.get(FACT).isEmpty()) here.put(one.get(FACT),one.id);
         for(JSONObject one:list(got.getJSONArray("Records"))) {
-            String id=one.getString("Id"),payload=one.getString("Payload"),project=here.get(one.getString("Project")); if(project==null || one.optBoolean("Deleted")) continue; JSONObject before=known(data,id); boolean lock=one.optBoolean("Locked"); if(one.getLong("Revision")<=before.optLong("rev") && before.has("rev")) continue;
+            String id=one.getString("Id"),payload=one.getString("Payload"),project=here.get(one.getString("Project")); if(project==null || one.optBoolean("Deleted")) continue; JSONObject before=known(data,id); boolean lock=one.optBoolean("Locked"); long at=one.getLong("Revision"),had=before.optLong("rev",-1); if(at==had) continue;
+            // The office was put back to an older copy. What it has from before the last sync is no answer: this phone's goes there again.
+            if(at<had) { before.put("sent","again"); if(one.optLong("Changed")<=data.getLong("synced",0)) { edit.putString(ONE+id,before.put("rev",at).put("locked",lock).toString()); JSONObject bill=one.getString("Kind").equals(BILL)?out(context,id.substring(OUT.length())):null; if(bill!=null) edit.putString(id,bill.put("locked",lock).toString()); continue; } }
             boolean same=lock==before.optBoolean("locked"),mine=same && payload.equals(before.optString("trying")); JSONObject now=before.put("rev",one.getLong("Revision")).put("locked",lock).put("project",one.getString("Project")).put("kind",one.getString("Kind"));
             if(mine) { sent(context,edit,id,now,payload); if(now.getString("kind").equals(BILL)) count++; continue; }
             if(!same || !EstiBill.key(payload).equals(before.optString("sent"))) { JSONObject content=new JSONObject(payload); if(answer(context,project,id,one.getString("Kind"),text(content,"Status"),text(content,"Reply"),lock,told(before,"Status"),told(before,"Reply"))) count++; now.put("payload",payload); }

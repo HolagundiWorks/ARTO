@@ -41,7 +41,7 @@ final class EstiPage {
                 compare(print,()->{ busy[0]=true; away(()->{ EstiLink link=new EstiLink(to,door,print); link.signIn(name,secret); link.send("site-projects",null); return ""; },(ok,no)->{ busy[0]=false; if(!no.isEmpty()) { if(shown[0].isShowing()) Popup.wrong(activity,password,no); return; } Esti.join(activity,to,door,name,secret,print); shown[0].dismiss(); changed.run(); joined(); sync(); }); });
             });
         };
-        TextKeyboard keys=new TextKeyboard(activity,()->typing[0],"Next",go).exact(); for(EditText one:new EditText[]{address,user,password}) { View.OnFocusChangeListener frame=one.getOnFocusChangeListener(); one.setOnFocusChangeListener((view,on)->{ frame.onFocusChange(view,on); if(on) typing[0]=one; }); }
+        TextKeyboard keys=new TextKeyboard(activity,()->typing[0],"Next",()->{ EditText after=typing[0]==address?user:typing[0]==user?password:null; if(after==null) go.run(); else after.requestFocus(); }).exact(); for(EditText one:new EditText[]{address,user,password}) { View.OnFocusChangeListener frame=one.getOnFocusChangeListener(); one.setOnFocusChangeListener((view,on)->{ frame.onFocusChange(view,on); if(on) typing[0]=one; }); }
         form.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1)); form.addView(keys,new LinearLayout.LayoutParams(-1,dp(TextKeyboard.HEIGHT))); shown[0]=Popup.page(activity,"Connect to the office",form,Popup.close("Back")); typing[0].requestFocus();
     }
     /** Once, by eye: from then on only this server is spoken to. */
