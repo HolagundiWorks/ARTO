@@ -45,7 +45,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * ARLU's page for a PC's browser, served from the phone over the local network. Nothing is answered without the code
+ * ARTO's page for a PC's browser, served from the phone over the local network. Nothing is answered without the code
  * that the phone shows; the browser then holds a secret for as long as the server runs.
  */
 final class ArluWeb {
@@ -171,7 +171,7 @@ final class ArluWeb {
         if(mark>=0) { query=path.substring(mark+1); path=path.substring(0,mark); }
         if(first[0].equals("GET")) {
             if(path.equals("/")) return page();
-            if(path.equals("/font.ttf")) return asset("IBMPlexSans.ttf","font/ttf",true);
+            if(path.equals("/noto-sans.ttf")) return asset(Md.FACE,"font/ttf",true);
         }
         boolean known=false;
         for(String cookie:headers.getOrDefault("cookie","").split(";")) known|=MessageDigest.isEqual(cookie.trim().getBytes(StandardCharsets.UTF_8),(COOKIE+"="+secret).getBytes(StandardCharsets.UTF_8));
@@ -228,10 +228,10 @@ final class ArluWeb {
     }
     private static <T> T found(T thing) throws Refused { if(thing==null) throw new Refused(404,"It is no longer there"); return thing; }
 
-    /** Made for ARLU; another app puts its own name and logo there. */
+    /** With the logo of the app in it. */
     private Answer page() throws IOException {
         Answer answer=asset("web.html","text/html; charset=utf-8",false);
-        if(!App.LOGO.isEmpty()) answer.body=new String(answer.body,StandardCharsets.UTF_8).replaceFirst("(?s)<svg class=\"logo\".*?</svg>",java.util.regex.Matcher.quoteReplacement(App.LOGO)).replace("The Architect’s Launcher",App.MOTTO).replace("ARLU",App.NAME).getBytes(StandardCharsets.UTF_8);
+        answer.body=new String(answer.body,StandardCharsets.UTF_8).replaceFirst("(?s)<svg class=\"logo\".*?</svg>",java.util.regex.Matcher.quoteReplacement(App.LOGO)).getBytes(StandardCharsets.UTF_8);
         return answer;
     }
 
@@ -391,7 +391,7 @@ final class ArluWeb {
             .put("imperial",result.dimensions==1?ArchiCalc.feetAndInches(result.feet()):ArchiCalc.number(result.feet())+" "+result.feetUnit());
     }
 
-    // The files ARLU saved in Downloads/ARLU
+    // The files ARTO saved in Downloads/ARTO
 
     private static final String FOLDER="Download/"+App.NAME+"/";
     private JSONArray files() throws JSONException {

@@ -13,7 +13,7 @@ import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 
-/** What the phone shows of ARLU's page for a PC: its address and code, and that a saved file can be fetched there. */
+/** What the phone shows of ARTO's page for a PC: its address and code, and that a saved file can be fetched there. */
 final class PcLink {
     private PcLink() { }
 

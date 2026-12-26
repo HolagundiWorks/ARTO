@@ -37,6 +37,8 @@ final class ScheduleView extends LinearLayout {
     void reload() { google.sync(); draw(); }
     void toToday() { chosen=today(); month=YearMonth.from(chosen); reload(); }
 
+    /** Opens the minutes of a meeting, or begins them. */
+    java.util.function.Consumer<PersonalData.Entry> minutes=one->{ }; private final ReportStore reports=new ReportStore(getContext());
     private void draw() {
         int at=scroll==null?0:scroll.getScrollY(); removeAllViews(); LinearLayout body=column(); List<PersonalData.Entry> own=data.appointments(); List<CalendarSync.Event> others=google.others(month.atDay(1),month.atEndOfMonth());
         LinearLayout head=row(); TextView name=text(MONTH.format(month),Type.TITLE,Md.ON_SURFACE,600); Md.heading(name); head.addView(name,new LayoutParams(0,-2,1));
@@ -44,13 +46,13 @@ final class ScheduleView extends LinearLayout {
         View before=Popup.icon(activity,"ic_next","Month before",()->turn(-1)); before.setRotation(180); head.addView(before,new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH))); LayoutParams last=new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)); last.setMargins(0,0,-dp(Md.EDGE),0); head.addView(Popup.icon(activity,"ic_next","Month after",()->turn(1)),last); body.addView(head);
         body.addView(grid(own,others)); body.addView(rule(),new LayoutParams(-1,dp(1)));
 
-        head(body,chosen.equals(today())?"Today, "+DAY.format(chosen):WHOLE.format(chosen)); boolean any=false; List<Object> list=new ArrayList<>();
+        head(body,chosen.equals(today())?"Today, "+DAY.format(chosen):WHOLE.format(chosen)); List<Object> list=new ArrayList<>();
         for(PersonalData.Entry one:own) if(when(one.time).toLocalDate().equals(chosen)) list.add(one); for(CalendarSync.Event one:others) if(when(one.time).toLocalDate().equals(chosen)) list.add(one);
         list.sort(java.util.Comparator.comparingLong(one->one instanceof PersonalData.Entry?((PersonalData.Entry)one).time:((CalendarSync.Event)one).time));
-        for(Object one:list) { any=true; if(one instanceof PersonalData.Entry) entry(body,(PersonalData.Entry)one,false); else other(body,(CalendarSync.Event)one); } if(!any) none(body,"Nothing on this day");
+        for(Object one:list) if(one instanceof PersonalData.Entry) entry(body,(PersonalData.Entry)one,false); else other(body,(CalendarSync.Event)one);
 
-        head(body,"Coming up"); int count=0; long now=System.currentTimeMillis(); for(PersonalData.Entry one:own) if(one.time>=now && !when(one.time).toLocalDate().equals(chosen) && count++<20) entry(body,one,true); if(count==0) none(body,"No other meetings or site visits");
-        head(body,"Google Calendar"); LinearLayout line=Popup.item(activity,"carbon_calendar",google.connected()?"Synced":"Sync with Google Calendar",google.connected()?google.about():"Both show the same meetings and site visits",this::connect); body.addView(line,new LayoutParams(-1,-2));
+        int count=0; long now=System.currentTimeMillis(); for(PersonalData.Entry one:own) if(one.time>=now && !when(one.time).toLocalDate().equals(chosen) && count++<20) { if(count==1) head(body,"Coming up"); entry(body,one,true); }
+        head(body,"Google Calendar"); LinearLayout line=Popup.item(activity,"carbon_calendar",google.connected()?google.about():"Sync with Google Calendar","",this::connect); body.addView(line,new LayoutParams(-1,-2));
         scroll=new ScrollView(activity); scroll.setVerticalScrollBarEnabled(false); scroll.setClipToPadding(false); scroll.setPadding(0,0,0,dp(Md.below+Popup.UNDER)); scroll.addView(body);
         addView(Popup.floating(activity,scroll,Popup.fab(activity,"ic_add","New meeting or site visit",()->edit(null,"")),0),new LayoutParams(-1,0,1)); ScrollView shown=scroll; if(at>0) shown.post(()->shown.scrollTo(0,at));
     }
@@ -74,7 +76,7 @@ final class ScheduleView extends LinearLayout {
         grid.setPadding(0,0,0,dp(8)); return grid;
     }
 
-    private void entry(LinearLayout body,PersonalData.Entry one,boolean dated) { ZonedDateTime at=when(one.time); boolean over=one.time<System.currentTimeMillis(); LinearLayout line=Popup.item(activity,"",one.text,(dated?DAY.format(at)+" · ":"")+TIME.format(at)+(over?" · Over":""),()->edit(one,one.text)); body.addView(line,new LayoutParams(-1,-2)); body.addView(rule(),new LayoutParams(-1,dp(1))); }
+    private void entry(LinearLayout body,PersonalData.Entry one,boolean dated) { ZonedDateTime at=when(one.time); LinearLayout line=Popup.item(activity,"",one.text,(dated?DAY.format(at)+" · ":"")+TIME.format(at),()->edit(one,one.text)); boolean written=reports.minutes(one.id)!=null; com.google.android.material.button.MaterialButton note=Popup.icon(activity,"ic_note",(written?"Open the minutes of ":"Write minutes of ")+one.text,()->minutes.accept(one)); if(written) note.setIconTint(android.content.res.ColorStateList.valueOf(Md.PRIMARY)); LayoutParams end=new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)); end.setMargins(0,0,-dp(Md.EDGE),0); line.addView(note,end); body.addView(line,new LayoutParams(-1,-2)); body.addView(rule(),new LayoutParams(-1,dp(1))); }
     /** Of the calendar itself: it opens there. */
     private void other(LinearLayout body,CalendarSync.Event one) {
         body.addView(Popup.item(activity,"",one.title,(one.allDay?"All day":TIME.format(when(one.time)))+" · Google Calendar",()->{ try { activity.startActivity(new Intent(Intent.ACTION_VIEW,CalendarSync.place(one))); } catch(ActivityNotFoundException none) { Md.toast(this,"This phone has no calendar app"); } }),new LayoutParams(-1,-2)); body.addView(rule(),new LayoutParams(-1,dp(1)));
@@ -107,7 +109,6 @@ final class ScheduleView extends LinearLayout {
     }
 
     private void head(LinearLayout body,String name) { body.addView(Popup.section(activity,name)); body.addView(rule(),new LayoutParams(-1,dp(1))); }
-    private void none(LinearLayout body,String words) { TextView text=text(words,Type.BODY,Md.ON_SURFACE_VARIANT,400); text.setPadding(0,dp(12),0,dp(12)); body.addView(text); }
     private TextView text(String words,float size,int color,int weight) { TextView text=Popup.text(activity,words,size,color); Md.face(text,weight); return text; }
     private View rule() { View view=new View(activity); view.setBackgroundColor(Md.OUTLINE_VARIANT); return view; }
     private LinearLayout column() { LinearLayout view=new LinearLayout(activity); view.setOrientation(VERTICAL); return view; }

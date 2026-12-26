@@ -55,12 +55,12 @@ final class DailyBackup {
     /** How the copies on the phone, or the one in Drive, are doing. */
     static String about(Context context,boolean drive) {
         SharedPreferences notes=notes(context); String of=drive?"drive-":"phone-"; long time=notes.getLong(of+"time",0);
-        if(drive && !connected(context)) return "Not connected";
-        if(!on(context)) return drive?"Waits until daily backup is on":"Off";
+        if(drive && !connected(context)) return "";
+        if(!on(context)) return drive?"Waits until daily backup is on":"";
         if(!drive && Build.VERSION.SDK_INT<29) return "On this phone it needs Android 10";
         String last=time==0?"":DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a",Locale.ENGLISH).format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())).replace("am","AM").replace("pm","PM");
         if(wrong(context,drive)) return (drive?"Could not reach Google Drive":"Could not save")+(last.isEmpty()?"":". Last saved "+last);
-        return last.isEmpty()?"On. Saves when there is something new":"Last saved "+last;
+        return last.isEmpty()?"Saves when there is something new":"Last saved "+last;
     }
     static boolean wrong(Context context,boolean drive) { return on(context) && (!drive || connected(context)) && notes(context).getBoolean((drive?"drive-":"phone-")+"wrong",false); }
 

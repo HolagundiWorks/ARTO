@@ -22,7 +22,7 @@ final class DateTimePopup {
         YearMonth[] month={YearMonth.from(initial)};
         LinearLayout side=column(activity), grid=column(activity);
         TextView large=Popup.text(activity,"",Md.upright(activity)?Type.HEADLINE:Type.DISPLAY,Md.ON_SURFACE);
-        TextView monthName=Popup.text(activity,"",Type.TITLE,Md.ON_SURFACE_VARIANT);
+        TextView monthName=Popup.text(activity,"",Type.TITLE,Md.ON_SURFACE_VARIANT); LinearLayout turn=new LinearLayout(activity); turn.setGravity(Gravity.CENTER_VERTICAL); turn.addView(monthName,new LinearLayout.LayoutParams(0,-2,1));
         Runnable[] draw=new Runnable[1];
         draw[0]=()->{
             large.setText(chosen[0].format(DateTimeFormatter.ofPattern(Md.upright(activity)?"EEE, d MMM yyyy":"EEE\nd MMM yyyy",Locale.ENGLISH)));
@@ -39,33 +39,29 @@ final class DateTimePopup {
                 LinearLayout line=new LinearLayout(activity);
                 for(int weekday=0;weekday<7;weekday++) {
                     int day=week*7+weekday-blank+1;
-                    if(day<1 || day>month[0].lengthOfMonth()) { line.addView(new View(activity),cell(activity,40)); continue; }
+                    if(day<1 || day>month[0].lengthOfMonth()) { line.addView(new View(activity),cell(activity,38)); continue; }
                     LocalDate date=month[0].atDay(day);
-                    line.addView(Popup.button(activity,String.valueOf(day),date.equals(chosen[0])?Popup.FILLED:Popup.PLAIN,
-                        ()->{ chosen[0]=date; draw[0].run(); }),cell(activity,40));
+                    line.addView(round(activity,String.valueOf(day),date.equals(chosen[0]),()->{ chosen[0]=date; draw[0].run(); }),cell(activity,38));
                 }
                 grid.addView(line);
             }
         };
         side.addView(large,high(activity));
-        side.addView(monthName,new LinearLayout.LayoutParams(-1,dp(activity,28)));
-        LinearLayout arrows=new LinearLayout(activity);
-        arrows.addView(Popup.button(activity,"‹",Popup.TONAL,()->{ month[0]=month[0].minusMonths(1); draw[0].run(); }),cell(activity,44));
-        arrows.addView(Popup.button(activity,"›",Popup.TONAL,()->{ month[0]=month[0].plusMonths(1); draw[0].run(); }),cell(activity,44));
-        side.addView(arrows);
+        View before=Popup.icon(activity,"ic_next","Month before",()->{ month[0]=month[0].minusMonths(1); draw[0].run(); }); before.setRotation(180); turn.addView(before,new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH))); turn.addView(Popup.icon(activity,"ic_next","Month after",()->{ month[0]=month[0].plusMonths(1); draw[0].run(); }),new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH)));
+        side.addView(turn);
         draw[0].run();
         show(activity,"Choose date",side,grid,()->picked.accept(chosen[0]));
     }
 
     static void time(Activity activity,LocalTime initial,Consumer<LocalTime> picked) {
         LocalTime[] chosen={initial.withSecond(0).withNano(0)};
-        LinearLayout side=column(activity), grids=new LinearLayout(activity);
+        LinearLayout side=column(activity), grids=new LinearLayout(activity), top=new LinearLayout(activity), halves=column(activity); top.setGravity(Gravity.CENTER_VERTICAL);
         TextView large=Popup.text(activity,"",Md.upright(activity)?Type.HEADLINE:Type.DISPLAY,Md.ON_SURFACE);
         Runnable[] draw=new Runnable[1];
         draw[0]=()->{
             large.setText(chosen[0].format(DateTimeFormatter.ofPattern("h:mm a",Locale.ENGLISH)));
             grids.removeAllViews();
-            int hour=chosen[0].getHour(), half=hour/12;
+            int hour=chosen[0].getHour(), half=hour/12; halves.removeAllViews(); halves.addView(Popup.switcher(activity,new String[]{"AM","PM"},half,at->{ chosen[0]=chosen[0].withHour(chosen[0].getHour()%12+at*12); draw[0].run(); }),new LinearLayout.LayoutParams(-1,-2));
             String[] hours=new String[12], minutes=new String[12];
             for(int i=0;i<12;i++) { hours[i]=String.valueOf(i==0?12:i); minutes[i]=String.format(Locale.ENGLISH,":%02d",i*5); }
             grids.addView(choices(activity,"Hour",hours,hour%12,i->{ chosen[0]=chosen[0].withHour(half*12+i); draw[0].run(); }),
@@ -74,18 +70,8 @@ final class DateTimePopup {
             int minute=chosen[0].getMinute();
             grids.addView(choices(activity,"Minute",minutes,minute%5==0?minute/5:-1,i->{ chosen[0]=chosen[0].withMinute(i*5); draw[0].run(); }),right);
         };
-        side.addView(large,high(activity));
-        LinearLayout halves=new LinearLayout(activity);
-        for(int i=0;i<2;i++) {
-            int half=i;
-            halves.addView(Popup.button(activity,i==0?"AM":"PM",Popup.TONAL,
-                ()->{ chosen[0]=chosen[0].withHour(chosen[0].getHour()%12+half*12); draw[0].run(); }),cell(activity,44));
-        }
-        side.addView(halves);
-        LinearLayout steps=new LinearLayout(activity);
-        steps.addView(Popup.button(activity,"−1 min",Popup.TONAL,()->{ chosen[0]=chosen[0].minusMinutes(1); draw[0].run(); }),cell(activity,44));
-        steps.addView(Popup.button(activity,"+1 min",Popup.TONAL,()->{ chosen[0]=chosen[0].plusMinutes(1); draw[0].run(); }),cell(activity,44));
-        side.addView(steps);
+        top.addView(large,new LinearLayout.LayoutParams(0,-2,1)); top.addView(Popup.icon(activity,"ic_remove","A minute less",()->{ chosen[0]=chosen[0].minusMinutes(1); draw[0].run(); }),new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH))); top.addView(Popup.icon(activity,"ic_add","A minute more",()->{ chosen[0]=chosen[0].plusMinutes(1); draw[0].run(); }),new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH)));
+        side.addView(top,high(activity)); side.addView(halves);
         draw[0].run();
         show(activity,"Choose time",side,grids,()->picked.accept(chosen[0]));
     }
@@ -107,13 +93,15 @@ final class DateTimePopup {
             LinearLayout line=new LinearLayout(activity);
             for(int i=row*3;i<row*3+3;i++) {
                 int index=i;
-                line.addView(Popup.button(activity,values[i],i==selected?Popup.FILLED:Popup.PLAIN,()->picked.accept(index)),cell(activity,60));
+                line.addView(round(activity,values[i],i==selected,()->picked.accept(index)),cell(activity,44));
             }
             grid.addView(line);
         }
         return grid;
     }
 
+    /** A day, an hour or a minute, in a circle when it is the chosen one. */
+    private static View round(Activity activity,String name,boolean chosen,Runnable click) { android.widget.FrameLayout cell=new android.widget.FrameLayout(activity); com.google.android.material.button.MaterialButton button=Popup.button(activity,name,chosen?Popup.FILLED:Popup.PLAIN,click); button.setMinWidth(0); button.setMinimumWidth(0); button.setPadding(0,0,0,0); button.setSelected(chosen); cell.addView(button,new android.widget.FrameLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH),Gravity.CENTER)); return cell; }
     private static LinearLayout column(Activity activity) {
         LinearLayout column=new LinearLayout(activity); column.setOrientation(LinearLayout.VERTICAL); return column;
     }

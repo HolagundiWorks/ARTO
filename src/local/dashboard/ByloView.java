@@ -112,7 +112,7 @@ final class ByloView extends LinearLayout {
         if(page==1 && answer.ready()) header.addView(Popup.icon(activity,"ic_copy","Copy the result",this::copy),new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)));
         if(ByloStore.draft(open)) { TextView save=Popup.button(activity,"Save",Popup.PLAIN,this::save); save.setTextColor(Md.PRIMARY); header.addView(save,new LayoutParams(-2,dp(Md.TOUCH))); } header.addView(Popup.icon(activity,"ic_share","Export as a PDF",this::share),new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH)));
         header.addView(Popup.icon(activity,"ic_more","More for these bye-laws",this::more),new LayoutParams(dp(Md.TOUCH),dp(Md.TOUCH))); addView(header,new LayoutParams(-1,dp(Md.HEAD)));
-        addView(Popup.tabs(activity,TABS,page,this::show),new LayoutParams(-1,dp(Md.TOUCH)));
+        LayoutParams tabs=new LayoutParams(-1,dp(Md.TOUCH)); tabs.setMargins(dp(Md.MARGIN),0,dp(Md.MARGIN),0); addView(Popup.tabs(activity,TABS,page,this::show),tabs);
         LinearLayout body=column(); body.setPadding(dp(Md.MARGIN),dp(Md.GAP),dp(Md.MARGIN),dp(24)); scroll=scroller(body); room=new android.widget.FrameLayout(activity); room.addView(scroll,new android.widget.FrameLayout.LayoutParams(-1,-1)); addView(room,new LayoutParams(-1,0,1));
         if(page==0) { form=body; foot(); fill(); } else if(page==1) results(body); else ByloPages.rules(activity,body,ByloForm.authority(value(open,"authority")));
     }
@@ -177,7 +177,7 @@ final class ByloView extends LinearLayout {
     private void build(List<ByloForm.Field> fields) {
         int place=scroll.getScrollY(); form.removeAllViews(); cells.clear(); String group=""; LinearLayout pair=null;
         for(int i=0;i<fields.size();i++) {
-            ByloForm.Field field=fields.get(i); if(!field.group.equals(group)) { group=field.group; TextView head=label(ByloStore.draft(open) && group.equals(ByloForm.PROJECT)?"Planning authority":group,Type.TITLE,Md.ON_SURFACE,600); head.setPadding(0,dp(form.getChildCount()==0?8:24),0,0); Md.heading(head); form.addView(head); pair=null; }
+            ByloForm.Field field=fields.get(i); if(!field.group.equals(group)) { group=field.group; boolean first=form.getChildCount()==0; pair=null; if(!first) { View rule=new View(activity); rule.setBackgroundColor(Md.OUTLINE_VARIANT); LayoutParams thin=new LayoutParams(-1,dp(1)); thin.setMargins(0,dp(Md.GROUP),0,0); form.addView(rule,thin); } if(!first || !ByloStore.draft(open) || !group.equals(ByloForm.PROJECT)) form.addView(Popup.section(activity,group)); }
             View made=cell(field); LayoutParams size; boolean slim=field.figure() && field.label.length()<=26 && field.hint.length()<=40;
             if(slim && pair!=null) { size=new LayoutParams(0,-2,1); size.setMargins(dp(Md.GAP),0,0,0); pair.addView(made,size); pair=null; }
             else if(slim && i+1<fields.size() && fields.get(i+1).group.equals(group) && fields.get(i+1).figure() && fields.get(i+1).label.length()<=26 && fields.get(i+1).hint.length()<=40) { pair=new LinearLayout(activity); pair.addView(made,new LayoutParams(0,-2,1)); form.addView(pair,new LayoutParams(-1,-2)); }

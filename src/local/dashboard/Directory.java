@@ -23,11 +23,11 @@ final class Directory {
     static final String[] STAGES={"Enquiry","Design","Approvals","Construction","Handover","Completed"};
 
     enum Kind {
-        PROJECT("project","Projects"), CLIENT("client","Clients"), CONTRACTOR("contractor","Contractors");
+        PROJECT("project","Projects"), CLIENT("client","Clients"), CONTRACTOR("contractor","Contractors"), CONSULTANT("consultant","Consultants");
         final String one,many;
         Kind(String one,String many) { this.one=one; this.many=many; }
     }
-    /** One of any kind: its name and what else is known of it. A project's client is under "client"; its contractors are in `with`. */
+    /** One of any kind: its name and what else is known of it. A project's client is under "client"; its contractors and consultants are in `with`. */
     static final class Entry {
         final String id; final Kind kind; final Map<String,String> facts=new LinkedHashMap<>(); final List<String> with=new ArrayList<>();
         Entry(String id,Kind kind) { this.id=id; this.kind=kind; }
@@ -72,7 +72,8 @@ final class Directory {
     List<Entry> projects(Entry of) {
         List<Entry> found=new ArrayList<>(); if(of.kind!=Kind.PROJECT) for(Entry project:all(Kind.PROJECT)) if(of.kind==Kind.CLIENT?project.get("client").equals(of.id):project.with.contains(of.id)) found.add(project); return found;
     }
-    /** What is wrong with a phone number, or nothing. */
+    /** The contractors and consultants of a project. */
+    List<Entry> with(Entry project) { List<Entry> found=new ArrayList<>(); for(Kind kind:new Kind[]{Kind.CONTRACTOR,Kind.CONSULTANT}) for(String id:project.with) { Entry one=find(kind,id); if(one!=null) found.add(one); } return found; }
     /** What is wrong with what was typed for a fact of the profile, or nothing. */
     static String wrong(String fact,String typed) {
         if(typed.isEmpty()) return ""; switch(fact) {
@@ -82,5 +83,6 @@ final class Directory {
             case "gstin": return typed.matches("(?i)\\d{2}[A-Z]{5}\\d{4}[A-Z][A-Z\\d]Z[A-Z\\d]")?"":"A GSTIN has 15 letters and digits, such as 29ABCDE1234F1Z5";
             default: return ""; }
     }
+    /** What is wrong with a phone number, or nothing. */
     static String phone(String typed) { String digits=typed.replaceAll("\\D",""); return typed.isEmpty() || typed.matches("\\+?[0-9 ()]+") && digits.length()>=6 && digits.length()<=15?"":"Enter a phone number, such as +91 98765 43210"; }
 }

@@ -23,7 +23,6 @@ import com.google.android.material.snackbar.Snackbar;
 /** Material 3 in the colours of Carbon, ultra compact: its roles, shapes, states and sizes. */
 final class Md {
     /** Set by `use` before a screen is built. A view reads them when it is made, so keep none in a static constant. */
-    static boolean dark;
     static int SURFACE, CONTAINER, CONTAINER_HIGH, CONTAINER_HIGHEST, ON_SURFACE, ON_SURFACE_VARIANT, OUTLINE, OUTLINE_VARIANT, BORDER_STRONG;
     /** Links and what is chosen; the fill of a filled button and its text; the fill behind a chosen item. */
     static int PRIMARY, action, onAction, PRIMARY_CONTAINER, FOCUS;
@@ -31,10 +30,10 @@ final class Md {
     /** For words. The icons of a warning take SUPPORT_WARNING, too light to read on white. */
     static int ERROR, SUCCESS, WARNING, CAUTION, SUPPORT_WARNING, NOTICE;
     static int PRESS;
-    static { use(Tokens.DARK); }
+    static { use(Tokens.LIGHT); }
 
-    static void use(Tokens on) {
-        dark=on.dark; SURFACE=on.background; CONTAINER=on.layer; CONTAINER_HIGH=on.field; CONTAINER_HIGHEST=on.field; ON_SURFACE=on.text; ON_SURFACE_VARIANT=on.textSecondary; OUTLINE=on.textSecondary;
+    private static void use(Tokens on) {
+        SURFACE=on.background; CONTAINER=on.layer; CONTAINER_HIGH=on.field; CONTAINER_HIGHEST=on.field; ON_SURFACE=on.text; ON_SURFACE_VARIANT=on.textSecondary; OUTLINE=on.textSecondary;
         OUTLINE_VARIANT=on.border; BORDER_STRONG=on.borderStrong; PRIMARY=on.link; action=on.action; onAction=on.textOnColor; PRIMARY_CONTAINER=on.highlight; FOCUS=on.focus;
         SECONDARY_CONTAINER=on.highlight; KEY=on.raised; ON_SECONDARY_CONTAINER=on.text; TERTIARY=on.accent; TERTIARY_CONTAINER=on.accentFill;
         ERROR=on.error; SUCCESS=on.successText; WARNING=on.warningText; CAUTION=on.cautionText; SUPPORT_WARNING=on.warning; NOTICE=on.noticeFill; PRESS=on.press;
@@ -50,7 +49,7 @@ final class Md {
      * The one layout grid, in steps of 4 dp: screen edge, space between parts, space between groups, space inside a field or a dialog, the title bar, and the top bar of a page.
      * A card has no fill, border or shadow, so what is in it begins at the screen edge; dividers and space hold it together.
      */
-    static final int MARGIN=12, GAP=8, GROUP=12, PAD=0, INSET=8, BAR=40, HEAD=40;
+    static final int MARGIN=12, GAP=8, GROUP=12, PAD=0, INSET=8, BAR=40, HEAD=40, LOGO=32;
 
     /** Where a page runs on under a floating bar: what it keeps free at its end, and at the foot of the screen when the bar is away, in dp. */
     static int below,edge;
@@ -90,15 +89,8 @@ final class Md {
         if(view instanceof android.view.ViewGroup) for(int i=0;i<((android.view.ViewGroup)view).getChildCount();i++) face(((android.view.ViewGroup)view).getChildAt(i),weight);
     }
 
-    /** IBM Plex Sans at this weight, for what is printed: the PDFs keep the face of the paper. */
-    static Typeface print(int weight) {
-        Typeface font=FONTS.get(-weight);
-        if(font==null) {
-            font=new Typeface.Builder(assets,"IBMPlexSans.ttf").setFontVariationSettings("'wght' "+weight).setWeight(weight).build();
-            FONTS.put(-weight,font);
-        }
-        return font;
-    }
+    /** At its true weight, for what is printed: paper takes a bold that the screens do without. */
+    static Typeface print(int weight) { return weigh(weight); }
 
     static GradientDrawable shape(Context context,int color) { return shape(context,color,CORNER); }
     static GradientDrawable shape(Context context,int color,float corner) {
@@ -124,9 +116,15 @@ final class Md {
     static final ShapeAppearanceModel ROUND=ShapeAppearanceModel.builder().setAllCornerSizes(new RelativeCornerSize(.5f)).build();
 
     /** A flat Material button with no padding or minimum size of its own, so it fills the space it is given. */
-    static MaterialButton button(Context context,int fill,int textColor) {
+    static MaterialButton button(Context context,int fill,int textColor) { return button(context,fill,textColor,false); }
+    /** Seen at `BUTTON` high whatever room it is given, all of which it answers over. */
+    private static final class Even extends MaterialButton {
+        Even(Context context) { super(context); }
+        @Override protected void onSizeChanged(int width,int height,int before,int was) { super.onSizeChanged(width,height,before,was); int over=Math.max(0,(height-Math.round(BUTTON*getResources().getDisplayMetrics().density))/2); if(over!=getInsetTop()) { setInsetTop(over); setInsetBottom(over); } }
+    }
+    static MaterialButton button(Context context,int fill,int textColor,boolean even) {
         float density=context.getResources().getDisplayMetrics().density;
-        MaterialButton button=new MaterialButton(context);
+        MaterialButton button=even?new Even(context):new MaterialButton(context);
         button.setAllCaps(false); button.setLetterSpacing(0); button.setGravity(Gravity.CENTER);
         button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(0); button.setMinimumHeight(0);
         button.setPadding(0,0,0,0); button.setInsetTop(0); button.setInsetBottom(0);

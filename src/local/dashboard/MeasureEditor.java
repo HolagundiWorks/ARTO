@@ -62,10 +62,12 @@ final class MeasureEditor {
     /** Asks only for these sizes, or with `figure` for one plain number named so; no description and no row. */
     static Dialog sizes(Activity activity,String title,boolean imperial,String[] row,Work work,String figure,java.util.function.Consumer<String[]> save) {
         MeasureEditor editor=new MeasureEditor(activity,imperial,row,work); editor.words=title; editor.bare=true;
-        if(figure!=null) { editor.names[0]=figure; for(int i=1;i<4;i++) editor.open[i]=false; } else editor.open[0]=false;
+        if(figure!=null) { editor.alone=true; editor.names[0]=figure; for(int i=1;i<4;i++) editor.open[i]=false; } else editor.open[0]=false;
         return editor.open(1,true,new Result() { @Override public void save(String[] cells,boolean another) { save.accept(cells); } @Override public void delete() { } });
     }
     private boolean bare;
+    /** One plain number under its name: the field over the keys is all it needs, and the tall key saves it. */
+    private boolean alone; private Runnable done=()->{ };
 
     /** An item of work: its shape, unit and name, and how its quantity is written. */
     static final class Work {
@@ -129,7 +131,7 @@ final class MeasureEditor {
             });
         }
         screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
-        LinearLayout left=column(); left.setPadding(0,0,0,dp(4));
+        if(alone) { screen.setPadding(dp(Md.MARGIN),0,dp(Md.MARGIN),dp(Md.MARGIN-2)); Popup.logo(activity,screen,0); done=()->finish(dialog,result,false); } LinearLayout left=column(); left.setPadding(0,0,0,dp(4));
         description=label("",Type.TITLE,WHITE,medium); description.setMaxLines(3);
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(bare) left.addView(description,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH)));
@@ -163,7 +165,7 @@ final class MeasureEditor {
             if(!open[i]) continue;
             sizes.addView(box,size); shown++;
         }
-        LinearLayout.LayoutParams across=new LinearLayout.LayoutParams(-1,-2); across.setMargins(0,dp(Md.GAP),0,dp(4)); left.addView(sizes,across);
+        LinearLayout.LayoutParams across=new LinearLayout.LayoutParams(-1,-2); across.setMargins(0,dp(Md.GAP),0,dp(4)); if(!alone) left.addView(sizes,across);
         if(bare) left.addView(new View(activity),new LinearLayout.LayoutParams(1,0,1));
         total=label("",Type.TITLE,WHITE,Md.font(600)); total.setGravity(Gravity.CENTER);
         total.setMaxLines(1); total.setAutoSizeTextTypeUniformWithConfiguration((int)Type.CAPTION,(int)Type.TITLE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -206,7 +208,7 @@ final class MeasureEditor {
     private LinearLayout numbers() {
         LinearLayout all=new LinearLayout(activity),digits=column(),pairs=column(),last=column();
         rows(digits,new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0","."}}); rows(pairs,new String[][]{{"(",")"},{"ft","in"},{"÷","×"},{"−","+"}});
-        last.addView(Md.framed(key("C")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key("⌫")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key("Next")),new LinearLayout.LayoutParams(-1,0,2));
+        last.addView(Md.framed(key("C")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key("⌫")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key(alone?"Save":"Next")),new LinearLayout.LayoutParams(-1,0,2));
         all.addView(digits,new LinearLayout.LayoutParams(0,-1,3)); all.addView(pairs,new LinearLayout.LayoutParams(0,-1,2)); all.addView(last,new LinearLayout.LayoutParams(0,-1,1)); return all;
     }
     private void rows(LinearLayout into,String[][] keys) {
@@ -262,6 +264,7 @@ final class MeasureEditor {
     }
 
     private void press(String key) {
+        if(key.equals("Save")) { done.run(); return; }
         if(key.equals("Next")) { int next=field; do next=(next+1)%4; while(next!=field && (!open[next] || fixed(next))); choose(next); return; }
         String text=typed[field];
         boolean figure=key.matches("[0-9.]");
@@ -288,7 +291,7 @@ final class MeasureEditor {
             boolean on=i==field && !writing(); values[i].setBackground(Md.input(activity,on,false,0)); boxes[i].setSelected(on);
         }
         // The whole name of the chosen size, and all that was typed for it.
-        working.setText(names[field]+units[field]); typing.setText(typed[field].isEmpty()?"0":sum(field)); typing.setTextColor(typed[field].isEmpty()?MUTED:WHITE);
+        working.setText(alone?"":names[field]+units[field]); typing.setText(typed[field].isEmpty()?"0":sum(field)); typing.setTextColor(typed[field].isEmpty()?MUTED:WHITE);
         if(!bare) describe(0);
         String[] read=row.clone();
         int wrong=read(read);
@@ -331,9 +334,9 @@ final class MeasureEditor {
     private View key(String name) {
         boolean unit=name.equals("ft") || name.equals("in"),number=name.matches("[0-9.]");
         String face=name.equals("ft")?"′ ft":name.equals("in")?"″ in":name;
-        int color=name.equals("Next")?NEXT:unit?UNIT:number?DIGIT:FUNCTION;
-        TextView key=Md.button(activity,color,name.equals("Next")?Md.onAction:OPERATORS.contains(name)?OPERATOR_TEXT:WHITE);
-        key.setText(face); key.setTextSize(name.equals("Next")?Type.TITLE:Type.HEADLINE); key.setTypeface(number?regular:medium); key.setIncludeFontPadding(false);
+        int color=name.equals("Next") || name.equals("Save")?NEXT:unit?UNIT:number?DIGIT:FUNCTION;
+        TextView key=Md.button(activity,color,name.equals("Next") || name.equals("Save")?Md.onAction:OPERATORS.contains(name)?OPERATOR_TEXT:WHITE);
+        key.setText(face); key.setTextSize(name.equals("Next") || name.equals("Save")?Type.TITLE:Type.HEADLINE); key.setTypeface(number?regular:medium); key.setIncludeFontPadding(false);
         key.setContentDescription(name.equals("ft")?"Feet":name.equals("in")?"Inches":name.equals("⌫")?"Delete":name.equals("C")?"Clear":name);
         if(unit && !imperial) key.setAlpha(.35f);
         key.setOnClickListener(v->{ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); press(name); });

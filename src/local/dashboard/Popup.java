@@ -68,10 +68,10 @@ final class Popup {
         MaterialButton back=run(activity,dialog,new Action("",PLAIN,actions[0].click)); back.setContentDescription(actions[0].name);
         back.setIcon(activity.getDrawable(activity.getResources().getIdentifier("ic_back","drawable",activity.getPackageName()))); back.setIconTint(ColorStateList.valueOf(Md.ON_SURFACE));
         back.setIconSize(dp(activity,Md.ICON)); back.setIconPadding(0); back.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-        LinearLayout.LayoutParams edge=new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH)); edge.setMargins(dp(activity,4),0,0,0); logo(activity,top); top.addView(back,edge);
+        LinearLayout.LayoutParams edge=new LinearLayout.LayoutParams(dp(activity,Md.TOUCH),dp(activity,Md.TOUCH)); edge.setMargins(-dp(activity,Md.EDGE),0,0,0); logo(activity,panel,0); top.addView(back,edge);
         TextView heading=text(activity,title,Type.TITLE,Md.ON_SURFACE); heading.setMaxLines(2); heading.setEllipsize(android.text.TextUtils.TruncateAt.END); Md.face(heading,600);
         top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        for(int i=1;i<actions.length;i++) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,Md.TOUCH)); boolean sign=sign(actions[i].name)!=null; size.setMargins(sign?0:dp(activity,8),0,sign && i==actions.length-1?-dp(activity,Md.EDGE):0,0); top.addView(top(activity,dialog,actions[i]),size); }
+        for(int i=1;i<actions.length;i++) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-2,dp(activity,Md.TOUCH)); boolean sign=sign(actions[i].name)!=null,last=i==actions.length-1,bare=actions[i].style==PLAIN || actions[i].style==DANGER; size.setMargins(sign?0:dp(activity,8),0,!last?0:sign?-dp(activity,Md.EDGE):bare?-dp(activity,8):0,0); top.addView(top(activity,dialog,actions[i]),size); }
         panel.addView(top,new LinearLayout.LayoutParams(-1,dp(activity,Md.HEAD)));
         panel.setPadding(dp(activity,Md.MARGIN),0,dp(activity,Md.MARGIN),dp(activity,6));
         panel.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -111,15 +111,13 @@ final class Popup {
 
     /** A flat button, also used for the cells of the date and time grids. */
     static MaterialButton button(Activity activity,String name,int style,Runnable click) {
-        MaterialButton button=Md.button(activity,0,Md.ON_SURFACE);
+        // A day or a minute fills its cell in a grid, and an icon the room it answers over. Every other button is seen at one height.
+        boolean cell=name.isEmpty() || name.matches(":?\\d{1,2}"); MaterialButton button=Md.button(activity,0,Md.ON_SURFACE,!cell);
         button.setText(name); button.setTextSize(Type.BODY); Md.face(button,500);
         button.setMinWidth(dp(activity,40)); button.setMinimumWidth(dp(activity,40));
-        // A day or a minute in a grid has a narrow cell, which padding would push onto two lines.
-        int side=name.length()<=2?0:dp(activity,style==PLAIN||style==DANGER?8:12);
+        int side=cell?0:dp(activity,style==PLAIN||style==DANGER?8:12);
         button.setPadding(side,0,side,0);
         paint(button,style);
-        // Twenty-eight dp are seen, and forty-eight answer.
-        if(side>0) { button.setInsetTop(dp(activity,OVER)); button.setInsetBottom(dp(activity,OVER)); }
         button.setOnClickListener(v->click.run());
         return button;
     }
@@ -129,34 +127,22 @@ final class Popup {
         button.setBackgroundTintList(ColorStateList.valueOf(style==FILLED?Md.action:style==TONAL?Md.SECONDARY_CONTAINER:0));
     }
 
-    /** Material's segmented buttons: one of a few settings, the chosen one filled and ticked. They share the width they are given. */
+    /** Material's segmented buttons: one of a few settings, the chosen one filled and bolder. They share the width they are given. */
     static com.google.android.material.button.MaterialButtonToggleGroup switcher(Activity activity,String[] names,int chosen,java.util.function.IntConsumer choose) { return segments(activity,names,chosen,true,choose); }
     static com.google.android.material.button.MaterialButtonToggleGroup segments(Activity activity,String[] names,int chosen,boolean wide,java.util.function.IntConsumer choose) {
         com.google.android.material.button.MaterialButtonToggleGroup group=new com.google.android.material.button.MaterialButtonToggleGroup(activity); group.setSingleSelection(true); group.setSelectionRequired(true); group.setGravity(Gravity.CENTER_VERTICAL);
-        int[] ids=new int[names.length]; int letters=0; for(String name:names) letters+=name.length(); boolean room=letters<=24; int[][] states={{android.R.attr.state_checked},{}};
+        int[] ids=new int[names.length]; int[][] states={{android.R.attr.state_checked},{}};
         for(int i=0;i<names.length;i++) {
-            MaterialButton button=new MaterialButton(activity,null,com.google.android.material.R.attr.materialButtonOutlinedStyle); button.setId(ids[i]=View.generateViewId()); button.setText(names[i]); button.setTextSize(Type.BODY); Md.face(button,500); button.setLetterSpacing(0); button.setMaxLines(1);
+            MaterialButton button=new MaterialButton(activity,null,com.google.android.material.R.attr.materialButtonOutlinedStyle); button.setId(ids[i]=View.generateViewId()); button.setText(names[i]); button.setTextSize(Type.BODY); Md.face(button,i==chosen?600:500); button.setLetterSpacing(0); button.setMaxLines(1);
             button.setMinWidth(0); button.setMinimumWidth(0); button.setMinHeight(0); button.setMinimumHeight(0); button.setInsetTop(dp(activity,OVER)); button.setInsetBottom(dp(activity,OVER)); button.setPadding(dp(activity,wide?4:12),0,dp(activity,wide?4:12),0); button.setShapeAppearanceModel(Md.ROUND);
             button.setBackgroundTintList(new ColorStateList(states,new int[]{Md.SECONDARY_CONTAINER,0})); button.setTextColor(Md.ON_SURFACE); button.setStrokeColor(ColorStateList.valueOf(Md.BORDER_STRONG)); button.setRippleColor(ColorStateList.valueOf(Md.PRESS));
-            if(room && i==chosen) { button.setIcon(activity.getDrawable(com.google.android.material.R.drawable.ic_mtrl_chip_checked_black)); button.setIconTint(ColorStateList.valueOf(Md.ON_SURFACE)); button.setIconSize(dp(activity,16)); button.setIconPadding(dp(activity,4)); button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START); }
             group.addView(button,new LinearLayout.LayoutParams(wide?0:-2,dp(activity,Md.TOUCH),wide?1:0));
         }
         group.check(ids[chosen]); group.addOnButtonCheckedListener((which,id,on)->{ if(on) for(int i=0;i<ids.length;i++) if(ids[i]==id && i!=chosen) { int at=i; group.post(()->choose.accept(at)); } });
         return group;
     }
-    /** Material's tabs: the views of one page. */
-    static com.google.android.material.tabs.TabLayout tabs(Activity activity,String[] names,int chosen,java.util.function.IntConsumer choose) {
-        com.google.android.material.tabs.TabLayout tabs=new com.google.android.material.tabs.TabLayout(activity); tabs.setBackgroundColor(0); tabs.setTabMode(com.google.android.material.tabs.TabLayout.MODE_FIXED); tabs.setTabGravity(com.google.android.material.tabs.TabLayout.GRAVITY_FILL);
-        tabs.setTabTextColors(Md.ON_SURFACE_VARIANT,Md.PRIMARY); tabs.setSelectedTabIndicatorColor(Md.PRIMARY); tabs.setTabRippleColor(ColorStateList.valueOf(Md.PRESS));
-        for(int i=0;i<names.length;i++) tabs.addTab(tabs.newTab().setText(names[i]),i==chosen);
-        tabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
-             public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) { int at=tab.getPosition(); tabs.post(()->choose.accept(at)); }
-             public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) { }
-             public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) { }
-        });
-        Md.face(tabs,500);
-        return tabs;
-    }
+    /** The views of one page, of the same size and shape as everything else that is chosen. */
+    static View tabs(Activity activity,String[] names,int chosen,java.util.function.IntConsumer choose) { return segments(activity,names,chosen,true,choose); }
     /**
      * The icon that says as much as these words, or null where an icon would be a guess. The same words have the same icon everywhere.
      * Questions in a dialog keep their words, as do steps such as "Make bill" that no icon is known for.
@@ -166,7 +152,7 @@ final class Popup {
             case "Add": case "Add row": case "Add item": case "Add material": case "Add clause": case "Add another": return "ic_add";
             case "Edit": case "Rename": case "Name": case "Change": return "ic_edit";
             case "Delete": case "Delete row": case "Delete item": case "Remove": case "Clear tape": return "ic_trash";
-            case "Share PDF": return "ic_share";
+            case "Share": case "Share PDF": return "ic_share";
             case "Send": case "Send rate list": return "ic_send";
             case "Copy": return "ic_copy";
             case "Close": return "ic_close";
@@ -196,14 +182,14 @@ final class Popup {
     static final int UNDER=56;
     /** Material's list item: an icon, a name over what it is, and what a tap does. */
     static LinearLayout item(Activity activity,String icon,String name,String about,Runnable click) {
-        LinearLayout line=new LinearLayout(activity),words=new LinearLayout(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,Md.TOUCH)); line.setPadding(0,dp(activity,2),0,dp(activity,2)); words.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout line=new LinearLayout(activity),words=new LinearLayout(activity); line.setGravity(Gravity.CENTER_VERTICAL); line.setMinimumHeight(dp(activity,Md.TOUCH)); line.setPadding(0,dp(activity,4),0,dp(activity,4)); words.setOrientation(LinearLayout.VERTICAL);
         if(!icon.isEmpty()) { android.widget.ImageView first=new android.widget.ImageView(activity); first.setImageDrawable(activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName()))); first.setColorFilter(Md.ON_SURFACE_VARIANT); LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(dp(activity,Md.ICON),dp(activity,Md.ICON)); at.setMargins(0,0,dp(activity,12),0); line.addView(first,at); }
         words.addView(text(activity,name,Type.TITLE,Md.ON_SURFACE)); if(!about.isEmpty()) words.addView(text(activity,about,Type.BODY,Md.ON_SURFACE_VARIANT)); line.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         line.setBackground(Md.press(activity,0)); line.setContentDescription(name+(about.isEmpty()?"":", "+about)); line.setOnClickListener(v->click.run()); return line;
     }
-    /** The name of a part of a page, over its card. */
+    /** The name of a part of a page, over what is in it. Every page has them the same. */
     static TextView section(Activity activity,String name) {
-        TextView head=text(activity,name,Type.BODY,Md.ON_SURFACE_VARIANT); Md.face(head,500); head.setPadding(0,dp(activity,Md.GROUP),0,dp(activity,4)); Md.heading(head); return head;
+        TextView head=text(activity,name,Type.BODY,Md.PRIMARY); Md.face(head,600); head.setGravity(Gravity.CENTER_VERTICAL); head.setMinHeight(dp(activity,Md.TOUCH)); Md.heading(head); return head;
     }
     /** What an empty page is for, and how to begin. */
     static LinearLayout empty(Activity activity,String icon,String name,String about) {
@@ -211,8 +197,6 @@ final class Popup {
         android.widget.ImageView sign=new android.widget.ImageView(activity); sign.setImageDrawable(activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName()))); sign.setColorFilter(Md.ON_SURFACE_VARIANT); whole.addView(sign,new LinearLayout.LayoutParams(dp(activity,32),dp(activity,32)));
         TextView head=text(activity,name,Type.TITLE,Md.ON_SURFACE),more=text(activity,about,Type.BODY,Md.ON_SURFACE_VARIANT); Md.face(head,500); head.setPadding(0,dp(activity,16),0,dp(activity,4)); head.setGravity(Gravity.CENTER); more.setGravity(Gravity.CENTER); more.setMaxWidth(dp(activity,360)); whole.addView(head,new LinearLayout.LayoutParams(-2,-2)); whole.addView(more,new LinearLayout.LayoutParams(-2,-2)); return whole;
     }
-    /** System, light or dark, over the switches of a settings page. `chosen` runs first, to close the page: the screen is built again once nothing is open over it. */
-    static LinearLayout theme(Activity activity,Runnable chosen) { return switcher(activity,Look.NAMES,Look.chosen(activity),at->{ chosen.run(); Look.choose(activity,at); }); }
     /** An icon button, with a name for those who cannot see it and for a long press. */
     static MaterialButton icon(Activity activity,String icon,String name,Runnable click) {
         MaterialButton button=button(activity,"",PLAIN,click); button.setPadding(0,0,0,0); button.setContentDescription(name); button.setTooltipText(name); button.setIcon(activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())));
@@ -220,6 +204,17 @@ final class Popup {
     }
     static android.graphics.drawable.Drawable drawable(Activity activity,String icon,int size,int color) {
         android.graphics.drawable.Drawable made=activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())).mutate(); made.setTint(color); made.setBounds(0,0,dp(activity,size),dp(activity,size)); return made;
+    }
+
+    /** Says in red under a field what is wrong with it, until something is typed. */
+    static void wrong(Activity activity,android.widget.EditText field,String words) {
+        View under=field; while(!(under.getParent() instanceof LinearLayout)) under=(View)under.getParent(); LinearLayout body=(LinearLayout)under.getParent(); int at=body.indexOfChild(under)+1; if(at<body.getChildCount() && "wrong".equals(body.getChildAt(at).getTag())) return;
+        TextView said=text(activity,words,Type.BODY,Md.ERROR); said.setTag("wrong"); said.setPadding(0,dp(activity,6),0,0); said.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); body.addView(said,at);
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text,int from,int count,int after) { }
+            @Override public void onTextChanged(CharSequence text,int from,int before,int count) { }
+            @Override public void afterTextChanged(android.text.Editable text) { body.removeView(said); field.post(()->field.removeTextChangedListener(this)); }
+        });
     }
 
     /** One field with the keyboard. What `take` returns is shown as wrong and keeps the page open. */
@@ -234,10 +229,10 @@ final class Popup {
 
     /** One that fills the screen between the bars of the phone, which take its colour. */
     static Dialog window(Activity activity,int background) {
-        Dialog dialog=new Dialog(activity,Md.dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar); android.view.Window window=dialog.getWindow();
+        Dialog dialog=new Dialog(activity,android.R.style.Theme_Material_Light_NoActionBar); android.view.Window window=dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(background));
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS); window.setStatusBarColor(0); window.setNavigationBarColor(0);
-        if(!Md.dark && background!=Tokens.OVERLAY) window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if(background!=Tokens.OVERLAY) window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         return dialog;
     }
@@ -248,8 +243,8 @@ final class Popup {
     private static MaterialButton top(Activity activity,Dialog dialog,Action action) {
         MaterialButton sign=sign(activity,action.name,action.style==DANGER?Md.ERROR:action.style==FILLED?Md.PRIMARY:Md.ON_SURFACE,()->{ if(action.click.getAsBoolean()) dialog.dismiss(); }); return sign==null?run(activity,dialog,action):sign;
     }
-    /** ARTO's logo, at the same place on top of every page. */
-    static void logo(Activity activity,LinearLayout top) { android.widget.ImageView logo=new android.widget.ImageView(activity); logo.setImageDrawable(Brand.logo(activity,16)); logo.setContentDescription(App.NAME+", "+App.MOTTO); top.addView(logo,new LinearLayout.LayoutParams(-2,-2)); }
+    /** ARTO's logo, by itself at the top right of every page; what the page can do stands on the line under it. */
+    static void logo(Activity activity,LinearLayout page,int margin) { android.widget.ImageView logo=new android.widget.ImageView(activity); logo.setImageDrawable(Brand.logo(activity,24)); logo.setContentDescription(App.NAME+", "+App.MOTTO); logo.setScaleType(android.widget.ImageView.ScaleType.CENTER); LinearLayout.LayoutParams at=new LinearLayout.LayoutParams(-2,dp(activity,Md.LOGO)); at.gravity=Gravity.RIGHT; at.setMargins(0,0,dp(activity,margin),0); page.addView(logo,at); }
     private static MaterialButton run(Activity activity,Dialog dialog,Action action) { return button(activity,action.name,action.style,()->{ if(action.click.getAsBoolean()) dialog.dismiss(); }); }
 
     private static int dp(Activity activity,float value) { return Math.round(value*activity.getResources().getDisplayMetrics().density); }

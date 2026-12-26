@@ -51,7 +51,7 @@ final class Site implements LocationListener {
     private boolean good() { return here!=null && age(here)<FRESH && here.hasAccuracy() && here.getAccuracy()<=NEAR; }
     /** What to say beside the measurements. */
     String state() {
-        if(!on()) return "GPS off";
+        if(!on()) return "GPS";
         boolean open=false; for(String from:places.getProviders(true)) open|=!from.equals(LocationManager.PASSIVE_PROVIDER);
         return !open?"Location is off on this phone":good()?"GPS ±"+Math.max(1,Math.round(here.getAccuracy()))+" m":"Finding GPS…";
     }

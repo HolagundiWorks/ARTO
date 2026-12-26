@@ -7,7 +7,7 @@ final class App {
     static final String NAME="ARTO", MOTTO="Architectural Tools", HOME="https://github.com/HolagundiWorks/ARTO";
     static final boolean FULLSCREEN=false, HEALTH=false;
     static final int PORT=8070;
-    static final String LOGO="<svg class=\"logo\" viewBox=\"0 0 501.6 127\" role=\"img\" aria-label=\"ARTO\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\""+Brand.LETTERS+"\"/><path fill=\"var(--teal)\" d=\""+Brand.CORNER+"\"/></svg>";
+    static final String LOGO="<svg class=\"logo\" style=\"height:26px\" viewBox=\"0 0 "+Brand.WIDTH+" "+Brand.HEIGHT+"\" role=\"img\" aria-label=\"ARTO\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\""+Brand.SHAPES+"\"/></svg>";
     static final String EXAMPLES="Open Projects  ·  Add task call the plumber  ·  New note  ·  Measure  ·  Start focus";
     static final Class<? extends Activity> MAIN=ArtoActivity.class;
     static Host host;

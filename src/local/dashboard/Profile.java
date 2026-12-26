@@ -40,6 +40,14 @@ final class Profile {
         String name=get(context,"name"),company=get(context,"practice"),tax=get(context,"gstin"),office=get(context,"company-phone"); boolean firm=!company.isEmpty();
         return new String[]{firm?company:name,join(firm && !name.isEmpty()?"Ar. "+name.replaceFirst("(?i)^ar\\.?\\s+",""):"",coa(get(context,"registration")),office.isEmpty()?get(context,"phone"):office,get(context,"email"),get(context,"website"),get(context,"address"),tax.isEmpty()?"":"GSTIN "+tax)};
     }
+    /** By the hour of the day, with the architect's name once there is one. */
+    static String greeting(Context context) {
+        int hour=java.time.LocalTime.now(PersonalData.HOSPET).getHour(); String name=get(context,"name").replaceFirst("(?i)^ar\\.?\\s+",""); return (hour>=4 && hour<12?"Good morning":hour>=12 && hour<17?"Good afternoon":"Good evening")+(name.isEmpty()?"":", Ar. "+name);
+    }
+    /** What stands under the greeting on the desk: the company, or what ARTO is. */
+    static String under(Context context) { String company=get(context,"practice"); return company.isEmpty()?App.MOTTO:company; }
+    /** Whoever uses the app, as others know them. */
+    static String me(Context context) { String name=get(context,"name"),company=get(context,"practice"); return !name.isEmpty()?name:!company.isEmpty()?company:"Architect"; }
     private static String coa(String number) { return number.isEmpty()?"":"COA "+number.replaceFirst("(?i)^coa\\s*",""); }
     private static String join(String... parts) { StringBuilder all=new StringBuilder(); for(String part:parts) if(!part.isEmpty()) all.append(all.length()==0?"":" · ").append(part); return all.toString(); }
 

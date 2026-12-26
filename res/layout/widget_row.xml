@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row" android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+    <ImageView android:id="@+id/tick" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginStart="-10dp" android:padding="10dp" android:src="@drawable/ic_box" android:tint="@color/text_secondary"/>
+    <TextView android:id="@+id/words" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/text" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+    <TextView android:id="@+id/when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:textSize="12sp" android:textColor="@color/text_secondary" android:fontFamily="sans-serif-light" android:singleLine="true" android:ellipsize="end"/>
+</LinearLayout>
